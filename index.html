@@ -55,12 +55,12 @@
       pointer-events: none;
     }
     .intro-card {
-      max-width: 660px;
+      max-width: 680px;
       width: 100%;
       text-align: center;
       padding: 36px 28px;
       border-radius: 26px;
-      background: rgba(11, 18, 38, 0.85);
+      background: rgba(11, 18, 38, 0.86);
       border: 1px solid rgba(125, 211, 252, 0.34);
       box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(56, 189, 248, 0.14);
     }
@@ -85,7 +85,7 @@
     .intro-sub {
       color: var(--muted);
       font-size: 0.96rem;
-      max-width: 520px;
+      max-width: 530px;
       margin: 10px auto 22px;
       line-height: 1.55;
     }
@@ -99,7 +99,7 @@
     }
     .launch-btn {
       font-size: 1rem;
-      padding: 13px 30px;
+      padding: 13px 32px;
       border-radius: 999px;
       background: linear-gradient(135deg, var(--cyan), var(--emerald));
       color: #04101d;
@@ -278,20 +278,30 @@
     @media (max-width: 920px) { .sub-grid { grid-template-columns: 1fr; } }
     .form-stack { display: grid; gap: 10px; margin-top: 12px; }
     .eye { transition: transform 0.1s ease; transform-origin: center; }
-    .astro-float { animation: astroBob 3s ease-in-out infinite; }
-    .arm-l { transform-origin: 20px 64px; animation: armWaveL 2.8s ease-in-out infinite; }
-    .arm-r { transform-origin: 80px 64px; animation: armWaveR 2.8s ease-in-out infinite; }
+    .astro-float { animation: astroBob 2.8s ease-in-out infinite; }
+    .arm-l { transform-origin: 26px 58px; animation: armWaveL 2.6s ease-in-out infinite; }
+    .arm-r { transform-origin: 74px 58px; animation: armWaveR 2.6s ease-in-out infinite; }
+    .leg-l { transform-origin: 41px 84px; animation: legStepL 2.6s ease-in-out infinite; }
+    .leg-r { transform-origin: 59px 84px; animation: legStepR 2.6s ease-in-out infinite; }
     @keyframes astroBob {
       0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-5px); }
+      50% { transform: translateY(-6px); }
     }
     @keyframes armWaveL {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(8deg); }
+      0%, 100% { transform: rotate(4deg); }
+      50% { transform: rotate(-10deg); }
     }
     @keyframes armWaveR {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(10deg); }
+    }
+    @keyframes legStepL {
       0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(-8deg); }
+      50% { transform: rotate(5deg); }
+    }
+    @keyframes legStepR {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-5deg); }
     }
   </style>
 </head>
@@ -304,7 +314,7 @@
       <span class="intro-tag">OpenAgent Web Hub • Orbital Station</span>
       <h1 class="intro-title">Ready for Autonomous Web Discovery?</h1>
       <p class="intro-sub">
-        Your full-body Astro fleet is standing by in orbit. Launch the mission hub to inspect manifests, route tasks, and deploy custom web agents.
+        Your Astro fleet is standing by in orbit. Launch the mission hub to inspect manifests, route tasks, and deploy custom web agents.
       </p>
       <div class="intro-bots" id="introBots"></div>
       <button type="button" class="launch-btn" id="launchBtn">Launch Fleet</button>
@@ -410,7 +420,7 @@
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
 
-      stars = Array.from({ length: 110 }, () => ({
+      stars = Array.from({ length: 120 }, () => ({
         x: Math.random() * canvas.width,
         y: Math.random() * canvas.height,
         r: Math.random() * 1.7 + 0.4,
@@ -460,14 +470,14 @@
       grad.addColorStop(0, '#ffffff');
       grad.addColorStop(0.28, p.color);
       grad.addColorStop(1, '#090d1c');
-      ctx.globalAlpha = 0.48;
+      ctx.globalAlpha = 0.5;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fillStyle = grad;
       ctx.fill();
 
       if (p.ring) {
-        ctx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.38)';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.ellipse(p.x, p.y, p.r * 1.75, p.r * 0.42, -0.28, 0, Math.PI * 2);
@@ -480,7 +490,7 @@
       ctx.save();
       ctx.translate(s.x, s.y);
       ctx.scale(s.speed < 0 ? -s.scale : s.scale, s.scale);
-      ctx.globalAlpha = 0.65;
+      ctx.globalAlpha = 0.68;
 
       ctx.fillStyle = '#fbbf24';
       ctx.beginPath();
@@ -553,7 +563,7 @@
     initSpace();
     animateSpace();
 
-    /* --- Full-Body Astro-Bot Fleet & Agent Runtime --- */
+    /* --- PS5 Astro-Style Character Fleet & Agent Runtime --- */
     const defaultAgents = [
       {
         id: 'coordinator',
@@ -602,35 +612,53 @@
     const networkBadge = document.getElementById('networkBadge');
     const complianceBadge = document.getElementById('complianceBadge');
 
-    function astroBotSvg(accent, id, sizeW = 88, sizeH = 106) {
+    function astroBotSvg(accent, id, sizeW = 92, sizeH = 116) {
       return `
-        <svg class="astro-float" width="${sizeW}" height="${sizeH}" viewBox="0 0 100 120" fill="none">
-          <line x1="50" y1="6" x2="50" y2="17" stroke="${accent}" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="50" cy="6" r="4.5" fill="${accent}"/>
-          <ellipse cx="50" cy="34" rx="29" ry="7" stroke="${accent}" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.7"/>
+        <svg class="astro-float" width="${sizeW}" height="${sizeH}" viewBox="0 0 100 124" fill="none">
+          <!-- Antenna & Light Ring -->
+          <line x1="50" y1="5" x2="50" y2="15" stroke="#cbd5e1" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="50" cy="5" r="4" fill="${accent}"/>
+          <path d="M24 31 C24 16, 76 16, 76 31" stroke="${accent}" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
 
-          <rect x="25" y="17" width="50" height="36" rx="18" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-          <rect x="30" y="22" width="40" height="24" rx="12" fill="#091124" stroke="${accent}" stroke-width="2"/>
-          <circle class="eye" data-eye="${id}" cx="42" cy="34" r="3.6" fill="${accent}"/>
-          <circle class="eye" data-eye="${id}" cx="58" cy="34" r="3.6" fill="${accent}"/>
+          <!-- Round PS5 Astro Helmet -->
+          <circle cx="50" cy="34" r="21" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+          <rect x="33" y="24" width="34" height="19" rx="9.5" fill="#070c1a" stroke="#1e293b" stroke-width="1.5"/>
+          <!-- Glowing LED Eyes -->
+          <ellipse class="eye" data-eye="${id}" cx="43.5" cy="33.5" rx="3.2" ry="4.3" fill="${accent}"/>
+          <ellipse class="eye" data-eye="${id}" cx="56.5" cy="33.5" rx="3.2" ry="4.3" fill="${accent}"/>
 
+          <!-- Neck Collar -->
+          <rect x="42" y="53" width="16" height="5" rx="2.5" fill="#0f172a"/>
+
+          <!-- Left Arm & Glove -->
           <g class="arm-l">
-            <path d="M25 60 Q12 65 14 78" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round" fill="none"/>
-            <circle cx="14" cy="80" r="5" fill="${accent}"/>
+            <path d="M35 61 L21 71 L24 81" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="24" cy="83" r="5" fill="#0f172a" stroke="${accent}" stroke-width="1.8"/>
           </g>
+
+          <!-- Right Arm & Glove -->
           <g class="arm-r">
-            <path d="M75 60 Q88 65 86 78" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round" fill="none"/>
-            <circle cx="86" cy="80" r="5" fill="${accent}"/>
+            <path d="M65 61 L79 71 L76 81" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="76" cy="83" r="5" fill="#0f172a" stroke="${accent}" stroke-width="1.8"/>
           </g>
 
-          <rect x="31" y="54" width="38" height="32" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
-          <circle cx="50" cy="69" r="6" fill="#0f172a" stroke="${accent}" stroke-width="2"/>
-          <rect x="35" y="81" width="30" height="6" rx="3" fill="${accent}" opacity="0.85"/>
+          <!-- Astro Suit Torso & Belt -->
+          <path d="M34 60 Q50 56 66 60 L63 83 Q50 86 37 83 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+          <path d="M41 61 L50 72 L59 61" stroke="#0f172a" stroke-width="2" fill="none" opacity="0.65"/>
+          <rect x="37" y="79" width="26" height="5" rx="2.5" fill="#0f172a"/>
+          <circle cx="50" cy="81.5" r="2.2" fill="${accent}"/>
 
-          <rect x="35" y="86" width="10" height="17" rx="5" fill="#e2e8f0"/>
-          <rect x="55" y="86" width="10" height="17" rx="5" fill="#e2e8f0"/>
-          <rect x="32" y="100" width="15" height="8" rx="4" fill="#0f172a" stroke="${accent}" stroke-width="1.8"/>
-          <rect x="53" y="100" width="15" height="8" rx="4" fill="#0f172a" stroke="${accent}" stroke-width="1.8"/>
+          <!-- Left Leg & Boot -->
+          <g class="leg-l">
+            <rect x="38" y="85" width="9" height="17" rx="4.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+            <rect x="35" y="100" width="14" height="9" rx="4.5" fill="#0f172a" stroke="${accent}" stroke-width="1.6"/>
+          </g>
+
+          <!-- Right Leg & Boot -->
+          <g class="leg-r">
+            <rect x="53" y="85" width="9" height="17" rx="4.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+            <rect x="51" y="100" width="14" height="9" rx="4.5" fill="#0f172a" stroke="${accent}" stroke-width="1.6"/>
+          </g>
         </svg>
       `;
     }
@@ -638,7 +666,7 @@
     function renderIntroBots() {
       introBots.innerHTML = agents.slice(0, 3).map((bot, i) => `
         <div style="transform: ${i === 1 ? 'scale(1.12)' : 'scale(0.96)'};">
-          ${astroBotSvg(bot.color || '#38bdf8', `intro-${bot.id}`, 84, 102)}
+          ${astroBotSvg(bot.color || '#38bdf8', `intro-${bot.id}`, 88, 112)}
         </div>
       `).join('');
     }
