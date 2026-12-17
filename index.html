@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenAgent Web Hub</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #131b31;
+      --border: #253252;
+      --text: #e8eefc;
+      --muted: #98a8cb;
+      --accent: #4f8cff;
+      --accent-hover: #3a76ea;
+      --success: #2dd4bf;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 18px 60px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    h1 { margin: 0; font-size: 1.8rem; }
+    .subtitle { color: var(--muted); margin: 4px 0 0; font-size: 0.95rem; }
+    .badge {
+      background: rgba(45, 212, 191, 0.14);
+      color: var(--success);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .agent-id {
+      font-family: monospace;
+      color: var(--accent);
+      font-size: 0.8rem;
+    }
+    .card h3 { margin: 6px 0; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    label {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: #0d1428;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { background: var(--accent-hover); }
+    .secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      margin-left: 8px;
+    }
+    pre {
+      background: #0a0f1d;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.88rem;
+      margin: 12px 0 0;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>OpenAgent Web Hub</h1>
+        <p class="subtitle">Browser-native open agentic web directory & runtime</p>
+      </div>
+      <span class="badge" id="statusBadge">Loading manifest...</span>
+    </header>
+
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="meta">
+        <span><strong>Network Manifest:</strong> <a href="./agent-network.json" target="_blank">agent-network.json</a></span>
+        <span><strong>Runtime:</strong> <a href="./runtime.js" target="_blank">runtime.js</a></span>
+      </div>
+      <p id="networkDesc" style="margin:0; color: var(--muted); font-size:0.92rem;">Connecting to open agent manifest...</p>
+    </div>
+
+    <div class="grid" id="agentsGrid"></div>
+
+    <div class="card" style="margin-bottom: 20px;">
+      <h3 style="margin-top:0;">Optional LLM Configuration</h3>
+      <div class="row">
+        <div>
+          <label for="apiKey">Gemini API Key (optional — stays in your browser memory only)</label>
+          <input type="password" id="apiKey" placeholder="Paste key or leave empty for client-side mode" />
+        </div>
+        <div>
+          <label for="modelName">Model</label>
+          <input type="text" id="modelName" value="gemini-2.5-flash" />
+        </div>
+      </div>
+      <button type="button" id="saveKeyBtn" class="secondary" style="margin-left:0;">Apply Key</button>
+      <span id="keyStatus" style="margin-left:10px; font-size:0.85rem; color: var(--muted);">Mode: Client-side (zero cost)</span>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">Interact with Agent Network</h3>
+      <label for="agentSelect">Choose Agent</label>
+      <select id="agentSelect">
+        <option value="auto">Auto-Route (Coordinator)</option>
+      </select>
+
+      <label for="taskInput">Task or External Manifest URL</label>
+      <textarea id="taskInput" rows="3" placeholder="Example: Inspect this network, or paste a URL to another agent-network.json"></textarea>
+
+      <button type="button" id="runBtn">Run Agent</button>
+      <button type="button" id="demoManifestBtn" class="secondary">Inspect Local Manifest</button>
+
+      <pre id="outputBox">Ready. Select an agent and run a task.</pre>
+    </div>
+  </div>
+
+  <script src="./runtime.js"></script>
+  <script>
+    const runtime = new OpenAgentRuntime("./agent-network.json");
+
+    const statusBadge = document.getElementById("statusBadge");
+    const networkDesc = document.getElementById("networkDesc");
+    const agentsGrid = document.getElementById("agentsGrid");
+    const agentSelect = document.getElementById("agentSelect");
+    const taskInput = document.getElementById("taskInput");
+    const outputBox = document.getElementById("outputBox");
+    const keyStatus = document.getElementById("keyStatus");
+
+    async function init() {
+      try {
+        const manifest = await runtime.loadManifest();
+        statusBadge.textContent = `${manifest.agents.length} Agents Online`;
+        networkDesc.textContent = manifest.description;
+
+        manifest.agents.forEach(agent => {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML = `
+            <div class="agent-id">id: ${agent.id}</div>
+            <h3>${agent.name}</h3>
+            <p>${agent.role}</p>
+          `;
+          agentsGrid.appendChild(card);
+
+          const opt = document.createElement("option");
+          opt.value = agent.id;
+          opt.textContent = `${agent.name} (${agent.id})`;
+          agentSelect.appendChild(opt);
+        });
+      } catch (err) {
+        statusBadge.textContent = "Manifest Error";
+        outputBox.textContent = `Error: ${err.message}\nNote: Open this via a local server or GitHub Pages (fetch does not run from file:// in most browsers).`;
+      }
+    }
+
+    document.getElementById("saveKeyBtn").addEventListener("click", () => {
+      const apiKey = document.getElementById("apiKey").value;
+      const model = document.getElementById("modelName").value;
+      runtime.configureLLM({ apiKey, model });
+      keyStatus.textContent = apiKey.trim()
+        ? `Mode: Connected to ${model}`
+        : "Mode: Client-side (zero cost)";
+    });
+
+    document.getElementById("runBtn").addEventListener("click", async () => {
+      outputBox.textContent = "Running agent...";
+      try {
+        const result = await runtime.run(agentSelect.value, taskInput.value);
+        outputBox.textContent = `[Agent: ${result.agent} | Mode: ${result.mode}]\n\n${result.output}`;
+      } catch (err) {
+        outputBox.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    document.getElementById("demoManifestBtn").addEventListener("click", async () => {
+      agentSelect.value = "discovery";
+      taskInput.value = "Inspect local agent network manifest";
+      document.getElementById("runBtn").click();
+    });
+
+    init();
+  </script>
+</body>
+</html>
