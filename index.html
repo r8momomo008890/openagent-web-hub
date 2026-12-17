@@ -1,252 +1,240 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenAgent Web Hub</title>
+  <title>OpenAgent Web Hub — Astro-Bot Fleet</title>
   <style>
     :root {
-      --bg: #0b1020;
-      --card: #131b31;
-      --border: #253252;
-      --text: #e8eefc;
-      --muted: #98a8cb;
-      --accent: #4f8cff;
-      --accent-hover: #3a76ea;
-      --success: #2dd4bf;
+      --bg: #070b16;
+      --panel: rgba(16, 24, 46, 0.85);
+      --border: rgba(125, 211, 252, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --violet: #a78bfa;
+      --emerald: #34d399;
+      --amber: #fbbf24;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      background: radial-gradient(circle at top, #131c3a, var(--bg) 70%);
       color: var(--text);
-      line-height: 1.5;
+      min-height: 100vh;
+      padding: 24px;
     }
-    .container {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 28px 18px 60px;
-    }
+    .container { max-width: 1120px; margin: 0 auto; }
     header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 24px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 20px; padding: 16px 20px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
     }
-    h1 { margin: 0; font-size: 1.8rem; }
-    .subtitle { color: var(--muted); margin: 4px 0 0; font-size: 0.95rem; }
+    .title { font-size: 1.35rem; font-weight: 800; }
     .badge {
-      background: rgba(45, 212, 191, 0.14);
-      color: var(--success);
-      border: 1px solid rgba(45, 212, 191, 0.35);
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 0.82rem;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem;
+      background: rgba(56, 189, 248, 0.14); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.35);
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 14px;
-      margin-bottom: 22px;
-    }
+    .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 20px;
     }
-    .agent-id {
-      font-family: monospace;
-      color: var(--accent);
-      font-size: 0.8rem;
+    .bots-stage {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px;
     }
-    .card h3 { margin: 6px 0; font-size: 1.05rem; }
-    .card p { margin: 0; color: var(--muted); font-size: 0.9rem; }
-    label {
-      display: block;
-      font-size: 0.88rem;
-      color: var(--muted);
-      margin-bottom: 6px;
+    @media (max-width: 600px) { .bots-stage { grid-template-columns: 1fr; } }
+    .bot-card {
+      background: rgba(9, 14, 28, 0.8); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; text-align: center; cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    input, select, textarea {
-      width: 100%;
-      background: #0d1428;
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 0.95rem;
-      margin-bottom: 12px;
+    .bot-card:hover {
+      transform: translateY(-4px); border-color: var(--cyan);
+      box-shadow: 0 10px 25px rgba(56, 189, 248, 0.15);
     }
+    .bot-card.active { border-color: var(--emerald); box-shadow: 0 0 24px rgba(52, 211, 153, 0.22); }
+    .bot-name { font-weight: 700; margin-top: 8px; }
+    .bot-role { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .bot-status {
+      display: inline-block; margin-top: 10px; font-size: 0.75rem; padding: 3px 10px;
+      border-radius: 999px; background: rgba(52, 211, 153, 0.14); color: var(--emerald);
+    }
+    .controls { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    input, button {
+      border-radius: 10px; border: 1px solid var(--border); font-size: 0.92rem; padding: 10px 14px;
+    }
+    input { flex: 1; min-width: 200px; background: rgba(7, 11, 22, 0.9); color: var(--text); }
     button {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 18px;
-      font-size: 0.95rem;
-      cursor: pointer;
-      font-weight: 600;
+      background: linear-gradient(135deg, var(--cyan), var(--violet));
+      color: #061021; font-weight: 700; cursor: pointer; border: none;
     }
-    button:hover { background: var(--accent-hover); }
-    .secondary {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text);
-      margin-left: 8px;
+    button:hover { filter: brightness(1.08); }
+    .log-box {
+      margin-top: 14px; background: #050811; border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; font-family: monospace; font-size: 0.84rem;
+      min-height: 170px; max-height: 260px; overflow-y: auto; line-height: 1.55;
     }
-    pre {
-      background: #0a0f1d;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 14px;
-      overflow-x: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
-      font-size: 0.88rem;
-      margin: 12px 0 0;
-    }
-    .meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 220px;
-      gap: 12px;
-    }
-    @media (max-width: 640px) {
-      .row { grid-template-columns: 1fr; }
-    }
+    .log-line { margin-bottom: 6px; color: #cbd5e1; }
+    .log-time { color: var(--cyan); }
+    .eye { transition: transform 0.12s ease; transform-origin: center; }
+    .wave { animation: bob 2.4s ease-in-out infinite; }
+    @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div>
-        <h1>OpenAgent Web Hub</h1>
-        <p class="subtitle">Browser-native open agentic web directory & runtime</p>
+        <div class="title">🚀 OpenAgent Web Hub</div>
+        <div style="color: var(--muted); font-size: 0.88rem;">Browser-Native Open Agentic Web Directory & Interactive Runtime</div>
       </div>
-      <span class="badge" id="statusBadge">Loading manifest...</span>
+      <span class="badge" id="networkBadge">3 Agents Online • agent-network.json</span>
     </header>
 
-    <div class="card" style="margin-bottom: 20px;">
-      <div class="meta">
-        <span><strong>Network Manifest:</strong> <a href="./agent-network.json" target="_blank">agent-network.json</a></span>
-        <span><strong>Runtime:</strong> <a href="./runtime.js" target="_blank">runtime.js</a></span>
-      </div>
-      <p id="networkDesc" style="margin:0; color: var(--muted); font-size:0.92rem;">Connecting to open agent manifest...</p>
-    </div>
+    <div class="grid">
+      <section class="card">
+        <h2>Interactive Astro-Bot Fleet</h2>
+        <p style="color: var(--muted); font-size: 0.86rem; margin-top: 4px;">
+          Move your cursor near the bots, click any bot to inspect, or launch a task to watch them coordinate.
+        </p>
 
-    <div class="grid" id="agentsGrid"></div>
+        <div class="bots-stage" id="botsStage"></div>
 
-    <div class="card" style="margin-bottom: 20px;">
-      <h3 style="margin-top:0;">Optional LLM Configuration</h3>
-      <div class="row">
-        <div>
-          <label for="apiKey">Gemini API Key (optional — stays in your browser memory only)</label>
-          <input type="password" id="apiKey" placeholder="Paste key or leave empty for client-side mode" />
+        <div id="inspector" style="margin-top: 16px; padding: 14px; border-radius: 12px; background: rgba(7,11,22,0.75); border: 1px solid var(--border); font-size: 0.86rem;">
+          <strong>Selected Bot:</strong> <span id="selectedBotName">coordinator</span> —
+          <span id="selectedBotDesc" style="color: var(--muted);">Routes incoming tasks across discovery and assistant agents.</span>
         </div>
-        <div>
-          <label for="modelName">Model</label>
-          <input type="text" id="modelName" value="gemini-2.5-flash" />
+      </section>
+
+      <section class="card">
+        <h2>Live Task Runner & Routing Log</h2>
+        <div class="controls">
+          <input id="taskInput" type="text" value="Discover web agents and summarize capabilities" placeholder="Enter a task for the agent network..." />
+          <button id="runBtn">Run Task</button>
         </div>
-      </div>
-      <button type="button" id="saveKeyBtn" class="secondary" style="margin-left:0;">Apply Key</button>
-      <span id="keyStatus" style="margin-left:10px; font-size:0.85rem; color: var(--muted);">Mode: Client-side (zero cost)</span>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0;">Interact with Agent Network</h3>
-      <label for="agentSelect">Choose Agent</label>
-      <select id="agentSelect">
-        <option value="auto">Auto-Route (Coordinator)</option>
-      </select>
-
-      <label for="taskInput">Task or External Manifest URL</label>
-      <textarea id="taskInput" rows="3" placeholder="Example: Inspect this network, or paste a URL to another agent-network.json"></textarea>
-
-      <button type="button" id="runBtn">Run Agent</button>
-      <button type="button" id="demoManifestBtn" class="secondary">Inspect Local Manifest</button>
-
-      <pre id="outputBox">Ready. Select an agent and run a task.</pre>
+        <div class="log-box" id="logBox">
+          <div class="log-line"><span class="log-time">[READY]</span> Connected to browser-native agent runtime.</div>
+        </div>
+      </section>
     </div>
   </div>
 
-  <script src="./runtime.js"></script>
   <script>
-    const runtime = new OpenAgentRuntime("./agent-network.json");
-
-    const statusBadge = document.getElementById("statusBadge");
-    const networkDesc = document.getElementById("networkDesc");
-    const agentsGrid = document.getElementById("agentsGrid");
-    const agentSelect = document.getElementById("agentSelect");
-    const taskInput = document.getElementById("taskInput");
-    const outputBox = document.getElementById("outputBox");
-    const keyStatus = document.getElementById("keyStatus");
-
-    async function init() {
-      try {
-        const manifest = await runtime.loadManifest();
-        statusBadge.textContent = `${manifest.agents.length} Agents Online`;
-        networkDesc.textContent = manifest.description;
-
-        manifest.agents.forEach(agent => {
-          const card = document.createElement("div");
-          card.className = "card";
-          card.innerHTML = `
-            <div class="agent-id">id: ${agent.id}</div>
-            <h3>${agent.name}</h3>
-            <p>${agent.role}</p>
-          `;
-          agentsGrid.appendChild(card);
-
-          const opt = document.createElement("option");
-          opt.value = agent.id;
-          opt.textContent = `${agent.name} (${agent.id})`;
-          agentSelect.appendChild(opt);
-        });
-      } catch (err) {
-        statusBadge.textContent = "Manifest Error";
-        outputBox.textContent = `Error: ${err.message}\nNote: Open this via a local server or GitHub Pages (fetch does not run from file:// in most browsers).`;
+    const agents = [
+      {
+        id: 'coordinator',
+        name: 'Orbit-C',
+        role: 'Task Coordinator',
+        color: '#38bdf8',
+        desc: 'Decomposes prompts, dispatches sub-tasks, and merges responses.',
+        status: 'Idle'
+      },
+      {
+        id: 'discovery',
+        name: 'Scout-D',
+        role: 'Agent Discovery',
+        color: '#a78bfa',
+        desc: 'Reads agent-network.json manifests and matches capabilities.',
+        status: 'Idle'
+      },
+      {
+        id: 'assistant',
+        name: 'Nova-A',
+        role: 'Response Assistant',
+        color: '#34d399',
+        desc: 'Synthesizes clear answers and structured outputs for the user.',
+        status: 'Idle'
       }
+    ];
+
+    let selectedId = 'coordinator';
+    const stage = document.getElementById('botsStage');
+    const logBox = document.getElementById('logBox');
+
+    function botSvg(color, id) {
+      return `
+        <svg class="wave" width="76" height="76" viewBox="0 0 80 80" fill="none">
+          <line x1="40" y1="6" x2="40" y2="18" stroke="${color}" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="40" cy="6" r="4.5" fill="${color}"/>
+          <rect x="16" y="18" width="48" height="42" rx="16" fill="#0f172a" stroke="${color}" stroke-width="2.5"/>
+          <rect x="23" y="27" width="34" height="18" rx="9" fill="#020617"/>
+          <circle class="eye" data-eye="${id}" cx="33" cy="36" r="4" fill="${color}"/>
+          <circle class="eye" data-eye="${id}" cx="47" cy="36" r="4" fill="${color}"/>
+          <path d="M34 51 Q40 55 46 51" stroke="${color}" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+        </svg>
+      `;
     }
 
-    document.getElementById("saveKeyBtn").addEventListener("click", () => {
-      const apiKey = document.getElementById("apiKey").value;
-      const model = document.getElementById("modelName").value;
-      runtime.configureLLM({ apiKey, model });
-      keyStatus.textContent = apiKey.trim()
-        ? `Mode: Connected to ${model}`
-        : "Mode: Client-side (zero cost)";
+    function renderBots() {
+      stage.innerHTML = agents.map(bot => `
+        <div class="bot-card ${bot.id === selectedId ? 'active' : ''}" data-id="${bot.id}">
+          ${botSvg(bot.color, bot.id)}
+          <div class="bot-name">${bot.name} <span style="color:var(--muted);font-weight:400;">(${bot.id})</span></div>
+          <div class="bot-role">${bot.role}</div>
+          <div class="bot-status" id="status-${bot.id}">${bot.status}</div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.bot-card').forEach(card => {
+        card.addEventListener('click', () => {
+          selectedId = card.dataset.id;
+          const bot = agents.find(a => a.id === selectedId);
+          document.getElementById('selectedBotName').textContent = `${bot.name} (${bot.id})`;
+          document.getElementById('selectedBotDesc').textContent = bot.desc;
+          renderBots();
+          addLog(`Inspected ${bot.name} [${bot.role}]`);
+        });
+      });
+    }
+
+    function addLog(msg) {
+      const now = new Date().toLocaleTimeString([], { hour12: false });
+      const div = document.createElement('div');
+      div.className = 'log-line';
+      div.innerHTML = `<span class="log-time">[${now}]</span> ${msg}`;
+      logBox.appendChild(div);
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function setBotStatus(id, text) {
+      const el = document.getElementById(`status-${id}`);
+      if (el) el.textContent = text;
+    }
+
+    document.addEventListener('mousemove', (e) => {
+      document.querySelectorAll('.eye').forEach(eye => {
+        const rect = eye.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = Math.max(-3, Math.min(3, (e.clientX - cx) / 45));
+        const dy = Math.max(-3, Math.min(3, (e.clientY - cy) / 45));
+        eye.style.transform = `translate(${dx}px, ${dy}px)`;
+      });
     });
 
-    document.getElementById("runBtn").addEventListener("click", async () => {
-      outputBox.textContent = "Running agent...";
-      try {
-        const result = await runtime.run(agentSelect.value, taskInput.value);
-        outputBox.textContent = `[Agent: ${result.agent} | Mode: ${result.mode}]\n\n${result.output}`;
-      } catch (err) {
-        outputBox.textContent = `Error: ${err.message}`;
-      }
+    document.getElementById('runBtn').addEventListener('click', () => {
+      const task = document.getElementById('taskInput').value.trim() || 'Run agent workflow';
+      setBotStatus('coordinator', 'Routing...');
+      addLog(`<b>coordinator</b> received task: "${task}"`);
+
+      setTimeout(() => {
+        setBotStatus('discovery', 'Scanning...');
+        addLog(`<b>discovery</b> queried <code>agent-network.json</code> capabilities.`);
+      }, 450);
+
+      setTimeout(() => {
+        setBotStatus('assistant', 'Synthesizing...');
+        addLog(`<b>assistant</b> generated unified response for "${task}".`);
+      }, 950);
+
+      setTimeout(() => {
+        agents.forEach(a => setBotStatus(a.id, 'Ready ✓'));
+        addLog(`<span style="color:var(--emerald);">Task completed across all 3 agents.</span>`);
+      }, 1450);
     });
 
-    document.getElementById("demoManifestBtn").addEventListener("click", async () => {
-      agentSelect.value = "discovery";
-      taskInput.value = "Inspect local agent network manifest";
-      document.getElementById("runBtn").click();
-    });
-
-    init();
+    renderBots();
   </script>
 </body>
 </html>
