@@ -392,101 +392,114 @@
     createShip(0.7, 0x38bdf8, -11, 2.5, -8, 1);
     createShip(0.62, 0xa78bfa, 12, -2.8, -9, -1);
 
-    /* --- Periodic Peek-In / Peek-Out 3D Astro-Bots from Screen Edges --- */
-    const peekGroup = new THREE.Group();
-    scene.add(peekGroup);
-    let peekBots = [];
-    let activePeekerIndex = 0;
-    let lastSwitchTime = 0;
+    /* --- Snapchat-Style Edge-Clinging 3D Astro-Bots --- */
+    const clingGroup = new THREE.Group();
+    scene.add(clingGroup);
+    let clingBots = [];
+    let activeClingerIndex = 0;
+    let lastClingSwitch = 0;
 
-    function buildBot3D(colorHex) {
+    function buildClingingBot3D(colorHex, isLeft) {
       const root = new THREE.Group();
       const suitMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.15 });
       const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.65 });
       const visorMat = new THREE.MeshStandardMaterial({ color: 0x060b18, roughness: 0.15, metalness: 0.85 });
       const glowMat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 1.5 });
 
+      const bodyPivot = new THREE.Group();
+      root.add(bodyPivot);
+
+      // Helmet & glowing eyes peeking inward
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.54, 24, 24), suitMat);
-      head.position.set(0, 1.08, 0);
-      root.add(head);
+      head.position.set(0, 0.92, 0);
+      bodyPivot.add(head);
 
       const visor = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.32, 0.24), visorMat);
-      visor.position.set(0, 1.09, 0.42);
-      root.add(visor);
+      visor.position.set(0, 0.93, 0.42);
+      bodyPivot.add(visor);
 
       const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 12), glowMat);
-      eyeL.position.set(-0.145, 1.1, 0.53);
+      eyeL.position.set(-0.145, 0.94, 0.53);
       const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 12), glowMat);
-      eyeR.position.set(0.145, 1.1, 0.53);
-      root.add(eyeL, eyeR);
+      eyeR.position.set(0.145, 0.94, 0.53);
+      bodyPivot.add(eyeL, eyeR);
 
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.25, 8), suitMat);
-      pole.position.set(0, 1.72, 0);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.24, 8), suitMat);
+      pole.position.set(0, 1.54, 0);
       const orb = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 12), glowMat);
-      orb.position.set(0, 1.86, 0);
-      root.add(pole, orb);
+      orb.position.set(0, 1.68, 0);
+      bodyPivot.add(pole, orb);
 
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.68, 18), suitMat);
-      torso.position.set(0, 0.22, 0);
-      root.add(torso);
+      // Torso & belt
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.66, 18), suitMat);
+      torso.position.set(0, 0.12, 0);
+      bodyPivot.add(torso);
 
       const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.365, 0.365, 0.11, 18), darkMat);
-      belt.position.set(0, -0.06, 0);
-      root.add(belt);
+      belt.position.set(0, -0.14, 0);
+      bodyPivot.add(belt);
 
-      const armGeo = new THREE.CylinderGeometry(0.085, 0.075, 0.5, 12);
-      const armL = new THREE.Mesh(armGeo, suitMat);
-      armL.position.set(-0.48, 0.26, 0);
-      armL.rotation.z = 0.42;
-      const armR = new THREE.Mesh(armGeo, suitMat);
-      armR.position.set(0.48, 0.26, 0);
-      armR.rotation.z = -0.42;
-      root.add(armL, armR);
+      // Clinging arm reaching up toward the screen edge + free lower arm
+      const armGeo = new THREE.CylinderGeometry(0.085, 0.075, 0.56, 12);
+      const gripArm = new THREE.Mesh(armGeo, suitMat);
+      gripArm.position.set(isLeft ? -0.35 : 0.35, 0.56, 0.05);
+      gripArm.rotation.z = isLeft ? -0.55 : 0.55;
+      bodyPivot.add(gripArm);
 
-      const legGeo = new THREE.CylinderGeometry(0.105, 0.095, 0.45, 12);
+      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), glowMat);
+      glove.position.set(isLeft ? -0.52 : 0.52, 0.82, 0.05);
+      bodyPivot.add(glove);
+
+      const freeArm = new THREE.Mesh(armGeo, suitMat);
+      freeArm.position.set(isLeft ? 0.44 : -0.44, 0.05, 0.05);
+      freeArm.rotation.z = isLeft ? -0.65 : 0.65;
+      bodyPivot.add(freeArm);
+
+      // Legs dangling below while hanging
+      const legGeo = new THREE.CylinderGeometry(0.105, 0.095, 0.44, 12);
       const legL = new THREE.Mesh(legGeo, darkMat);
-      legL.position.set(-0.18, -0.48, 0);
+      legL.position.set(-0.18, -0.54, 0);
       const legR = new THREE.Mesh(legGeo, darkMat);
-      legR.position.set(0.18, -0.48, 0);
-      root.add(legL, legR);
+      legR.position.set(0.18, -0.54, 0);
+      bodyPivot.add(legL, legR);
 
-      return { root, armL, armR };
+      return { root, bodyPivot, freeArm };
     }
 
-    function syncPeekBots(agentList, activeId) {
-      while (peekGroup.children.length > 0) {
-        peekGroup.remove(peekGroup.children[0]);
+    function syncClingBots(agentList, activeId) {
+      while (clingGroup.children.length > 0) {
+        clingGroup.remove(clingGroup.children[0]);
       }
-      peekBots = [];
+      clingBots = [];
 
       const list = agentList.slice(0, 4);
-      const ySlots = [1.8, -1.8, 0.3, -0.6];
+      const ySlots = [1.5, -1.6, 0.2, -0.5];
 
       list.forEach((bot, idx) => {
-        const rig = buildBot3D(bot.color || '#38bdf8');
         const isLeft = idx % 2 === 0;
-        const hiddenX = isLeft ? -11.8 : 11.8;
-        const peekX = isLeft ? -5.35 : 5.35;
+        const rig = buildClingingBot3D(bot.color || '#38bdf8', isLeft);
+        const hiddenX = isLeft ? -12.2 : 12.2;
+        const clingX = isLeft ? -5.45 : 5.45;
         const baseY = ySlots[idx % ySlots.length];
 
         rig.root.position.set(hiddenX, baseY, 1.5);
-        rig.root.scale.setScalar(bot.id === activeId ? 1.06 : 0.92);
-        rig.root.rotation.y = isLeft ? 0.55 : -0.55;
-        peekGroup.add(rig.root);
+        rig.root.scale.setScalar(bot.id === activeId ? 1.05 : 0.92);
+        rig.root.rotation.y = isLeft ? 0.5 : -0.5;
+        clingGroup.add(rig.root);
 
-        peekBots.push({
+        clingBots.push({
           id: bot.id,
           ...rig,
           hiddenX,
-          peekX,
+          clingX,
           baseY,
           isLeft,
           phase: idx * 1.4
         });
       });
 
-      const foundIdx = peekBots.findIndex(b => b.id === activeId);
-      if (foundIdx >= 0) activePeekerIndex = foundIdx;
+      const idx = clingBots.findIndex(b => b.id === activeId);
+      if (idx >= 0) activeClingerIndex = idx;
     }
 
     let aimX = 0, aimY = 0;
@@ -518,29 +531,32 @@
         if (s.dir < 0 && s.ship.position.x < -13) s.ship.position.x = 13;
       });
 
-      // Cycle which bot peeks in every ~4.5s, then slides back out
-      if (peekBots.length > 0 && t - lastSwitchTime > 4.5) {
-        activePeekerIndex = (activePeekerIndex + 1) % peekBots.length;
-        lastSwitchTime = t;
+      // Every ~4.6s a bot clings onto the side edge, peeks in looking at the page, then lets go and hides
+      if (clingBots.length > 0 && t - lastClingSwitch > 4.6) {
+        activeClingerIndex = (activeClingerIndex + 1) % clingBots.length;
+        lastClingSwitch = t;
       }
 
-      const cyclePos = (t % 4.5) / 4.5; // 0..1 within current window
-      const isPeekingNow = cyclePos > 0.12 && cyclePos < 0.78;
+      const progress = (t % 4.6) / 4.6;
+      const isHanging = progress > 0.12 && progress < 0.78;
 
-      peekBots.forEach((b, idx) => {
-        const shouldShow = idx === activePeekerIndex && isPeekingNow;
-        const targetX = shouldShow ? b.peekX : b.hiddenX;
-        b.root.position.x = THREE.MathUtils.lerp(b.root.position.x, targetX, shouldShow ? 0.055 : 0.04);
-        b.root.position.y = b.baseY + Math.sin(t * 2.2 + b.phase) * 0.14;
+      clingBots.forEach((b, idx) => {
+        const active = idx === activeClingerIndex && isHanging;
+        const targetX = active ? b.clingX : b.hiddenX;
+        b.root.position.x = THREE.MathUtils.lerp(b.root.position.x, targetX, active ? 0.06 : 0.045);
 
-        const baseYaw = b.isLeft ? 0.55 : -0.55;
+        // Hanging pendulum sway while clinging to the edge
+        const pendulum = active ? Math.sin(t * 3.6 + b.phase) * 0.14 : 0;
+        b.bodyPivot.rotation.z = pendulum;
+        b.root.position.y = b.baseY + (active ? Math.sin(t * 3.6 + b.phase) * 0.08 : 0);
+
+        const baseYaw = b.isLeft ? 0.5 : -0.5;
         b.root.rotation.y = THREE.MathUtils.lerp(b.root.rotation.y, baseYaw + aimX * 0.35, 0.07);
-        b.root.rotation.x = THREE.MathUtils.lerp(b.root.rotation.x, -aimY * 0.2 + 0.06, 0.07);
+        b.root.rotation.x = THREE.MathUtils.lerp(b.root.rotation.x, -aimY * 0.2 + 0.05, 0.07);
 
-        // Curious wave while peeking
-        const wave = shouldShow ? Math.sin(t * 6.5) * 0.35 : Math.sin(t * 2.5 + b.phase) * 0.12;
-        b.armL.rotation.z = 0.42 + wave;
-        b.armR.rotation.z = -0.42 - wave * 0.5;
+        // Curious wave with free hand while hanging
+        const wave = active ? Math.sin(t * 7.0) * 0.32 : 0;
+        b.freeArm.rotation.z = (b.isLeft ? -0.65 : 0.65) + wave;
       });
 
       renderer.render(scene, camera);
@@ -671,7 +687,7 @@
           selectedId = card.dataset.id;
           updateDetails();
           renderAll();
-          syncPeekBots(agents, selectedId);
+          syncClingBots(agents, selectedId);
           const bot = agents.find(a => a.id === selectedId);
           pushTrace(`Focused <b>${bot.name}</b> (${bot.endpoint})`);
         });
@@ -680,7 +696,7 @@
       fleetPill.textContent = `${agents.length} Agents Ready`;
       updateDetails();
       syncTargetSelect();
-      syncPeekBots(agents, selectedId);
+      syncClingBots(agents, selectedId);
     }
 
     function validateManifest() {
