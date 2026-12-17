@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg: #040711;
-      --panel: rgba(11, 18, 36, 0.78);
+      --panel: rgba(11, 18, 36, 0.76);
       --border: rgba(125, 211, 252, 0.24);
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -26,7 +26,7 @@
       position: relative;
       overflow-x: hidden;
     }
-    #spaceCanvas {
+    #scene3d {
       position: fixed;
       inset: 0;
       width: 100%;
@@ -35,7 +35,7 @@
       pointer-events: none;
     }
     .app {
-      max-width: 1200px;
+      max-width: 1160px;
       margin: 0 auto;
       position: relative;
       z-index: 1;
@@ -70,54 +70,6 @@
       color: var(--emerald);
       border-color: rgba(52, 211, 153, 0.34);
     }
-
-    /* Dedicated Open 3D Stage so bots are clearly visible in space */
-    .stage-banner {
-      position: relative;
-      height: 270px;
-      border-radius: 20px;
-      border: 1px solid rgba(125, 211, 252, 0.32);
-      background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.12), rgba(5, 9, 20, 0.45) 75%);
-      overflow: hidden;
-      margin-bottom: 18px;
-      backdrop-filter: blur(4px);
-    }
-    #botsStage3d {
-      width: 100%;
-      height: 100%;
-      display: block;
-      cursor: grab;
-    }
-    #botsStage3d:active { cursor: grabbing; }
-    .stage-overlay-top {
-      position: absolute;
-      top: 12px;
-      left: 16px;
-      right: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      pointer-events: none;
-    }
-    .stage-tag {
-      font-size: 0.76rem;
-      font-weight: 700;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: rgba(6, 11, 24, 0.78);
-      border: 1px solid var(--border);
-      color: var(--cyan);
-    }
-    .stage-caption {
-      font-size: 0.78rem;
-      color: #cbd5e1;
-      background: rgba(6, 11, 24, 0.72);
-      padding: 5px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(148, 163, 184, 0.22);
-    }
-
     .layout {
       display: grid;
       grid-template-columns: 1.25fr 1fr;
@@ -147,7 +99,7 @@
       gap: 12px;
     }
     .agent-card {
-      background: rgba(6, 11, 24, 0.84);
+      background: rgba(6, 11, 24, 0.82);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px;
@@ -255,7 +207,7 @@
   </style>
 </head>
 <body>
-  <canvas id="spaceCanvas"></canvas>
+  <canvas id="scene3d"></canvas>
 
   <div class="app">
     <header>
@@ -269,21 +221,13 @@
       </div>
     </header>
 
-    <div class="stage-banner">
-      <canvas id="botsStage3d"></canvas>
-      <div class="stage-overlay-top">
-        <span class="stage-tag" id="stageFocusLabel">3D Fleet Orbit • Coordinator Agent</span>
-        <span class="stage-caption">Move cursor to aim bots • Click any card below to highlight</span>
-      </div>
-    </div>
-
     <div class="layout">
       <section class="panel">
         <div class="panel-head">
           <h2>Active Agent Fleet</h2>
           <button type="button" class="secondary" id="validateBtn">Validate Manifest</button>
         </div>
-        <p class="desc">Click any agent card to focus its 3D bot above and inspect its capabilities.</p>
+        <p class="desc">Click any agent card to focus its 3D bot peeking from the screen edges and inspect its capabilities.</p>
 
         <div class="agent-cards" id="agentCards"></div>
 
@@ -345,235 +289,201 @@
     </div>
   </div>
 
-  <script>
-    /* --- Background 2D Space (Stars, 3D-shaded Planets, Spaceships) --- */
-    const bgCanvas = document.getElementById('spaceCanvas');
-    const bgCtx = bgCanvas.getContext('2d');
-    let stars = [], bgPlanets = [], bgShips = [];
-
-    function initBgSpace() {
-      bgCanvas.width = window.innerWidth;
-      bgCanvas.height = window.innerHeight;
-
-      stars = Array.from({ length: 120 }, () => ({
-        x: Math.random() * bgCanvas.width,
-        y: Math.random() * bgCanvas.height,
-        r: Math.random() * 1.6 + 0.4,
-        speed: Math.random() * 0.28 + 0.08,
-        alpha: Math.random() * 0.7 + 0.25
-      }));
-
-      bgPlanets = [
-        { x: bgCanvas.width * 0.12, y: bgCanvas.height * 0.24, r: 34, color: '#38bdf8', ring: true, dx: 0.025, dy: 0.01 },
-        { x: bgCanvas.width * 0.88, y: bgCanvas.height * 0.76, r: 44, color: '#a78bfa', ring: false, dx: -0.02, dy: -0.01 },
-        { x: bgCanvas.width * 0.82, y: bgCanvas.height * 0.18, r: 18, color: '#34d399', ring: false, dx: -0.018, dy: 0.015 }
-      ];
-
-      bgShips = [
-        { x: -80, y: bgCanvas.height * 0.22, speed: 1.0, scale: 0.85, tint: '#38bdf8' },
-        { x: bgCanvas.width + 100, y: bgCanvas.height * 0.7, speed: -0.85, scale: 0.72, tint: '#a78bfa' }
-      ];
-    }
-
-    function drawBgPlanet(p) {
-      bgCtx.save();
-      const g = bgCtx.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.1, p.x, p.y, p.r);
-      g.addColorStop(0, '#ffffff');
-      g.addColorStop(0.28, p.color);
-      g.addColorStop(1, '#070b18');
-      bgCtx.globalAlpha = 0.5;
-      bgCtx.beginPath();
-      bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      bgCtx.fillStyle = g;
-      bgCtx.fill();
-      if (p.ring) {
-        bgCtx.strokeStyle = 'rgba(125, 211, 252, 0.36)';
-        bgCtx.lineWidth = 2.2;
-        bgCtx.beginPath();
-        bgCtx.ellipse(p.x, p.y, p.r * 1.75, p.r * 0.42, -0.28, 0, Math.PI * 2);
-        bgCtx.stroke();
-      }
-      bgCtx.restore();
-    }
-
-    function drawBgShip(s) {
-      bgCtx.save();
-      bgCtx.translate(s.x, s.y);
-      bgCtx.scale(s.speed < 0 ? -s.scale : s.scale, s.scale);
-      bgCtx.globalAlpha = 0.65;
-      bgCtx.fillStyle = '#fbbf24';
-      bgCtx.beginPath();
-      bgCtx.moveTo(-22, 0); bgCtx.lineTo(-33, -4); bgCtx.lineTo(-28, 0); bgCtx.lineTo(-33, 4);
-      bgCtx.closePath(); bgCtx.fill();
-
-      bgCtx.fillStyle = '#e2e8f0';
-      bgCtx.beginPath();
-      bgCtx.moveTo(22, 0); bgCtx.lineTo(-14, -9); bgCtx.lineTo(-20, 0); bgCtx.lineTo(-14, 9);
-      bgCtx.closePath(); bgCtx.fill();
-
-      bgCtx.fillStyle = s.tint;
-      bgCtx.beginPath();
-      bgCtx.ellipse(3, 0, 7.5, 3.2, 0, 0, Math.PI * 2);
-      bgCtx.fill();
-      bgCtx.restore();
-    }
-
-    function loopBgSpace() {
-      bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
-      const bg = bgCtx.createLinearGradient(0, 0, 0, bgCanvas.height);
-      bg.addColorStop(0, '#070d21');
-      bg.addColorStop(0.55, '#050814');
-      bg.addColorStop(1, '#04060f');
-      bgCtx.fillStyle = bg;
-      bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
-
-      stars.forEach(st => {
-        st.y += st.speed;
-        if (st.y > bgCanvas.height) { st.y = 0; st.x = Math.random() * bgCanvas.width; }
-        bgCtx.globalAlpha = st.alpha;
-        bgCtx.fillStyle = '#ffffff';
-        bgCtx.beginPath();
-        bgCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-        bgCtx.fill();
-      });
-      bgCtx.globalAlpha = 1;
-
-      bgPlanets.forEach(p => {
-        p.x += p.dx; p.y += p.dy;
-        if (p.x < -80) p.x = bgCanvas.width + 80;
-        if (p.x > bgCanvas.width + 80) p.x = -80;
-        drawBgPlanet(p);
-      });
-
-      bgShips.forEach(s => {
-        s.x += s.speed;
-        if (s.speed > 0 && s.x > bgCanvas.width + 90) s.x = -90;
-        if (s.speed < 0 && s.x < -90) s.x = bgCanvas.width + 90;
-        drawBgShip(s);
-      });
-
-      requestAnimationFrame(loopBgSpace);
-    }
-    initBgSpace();
-    loopBgSpace();
-  </script>
-
   <script type="module">
     import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
 
-    /* --- Dedicated 3D Astro-Bot Stage (Guaranteed Visible) --- */
-    const stageCanvas = document.getElementById('botsStage3d');
-    const stageBanner = stageCanvas.parentElement;
-
-    function getStageSize() {
-      return {
-        w: stageBanner.clientWidth || 900,
-        h: stageBanner.clientHeight || 270
-      };
-    }
-
-    const { w: initW, h: initH } = getStageSize();
-    const renderer = new THREE.WebGLRenderer({ canvas: stageCanvas, antialias: true, alpha: true });
+    /* --- Full-Viewport 3D Scene (Space + Side-Peeking 3D Astro-Bots) --- */
+    const canvas = document.getElementById('scene3d');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(initW, initH);
+    renderer.setSize(window.innerWidth, window.innerHeight);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, initW / initH, 0.1, 100);
-    camera.position.set(0, 0.5, 8.2);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 0, 11);
 
-    scene.add(new THREE.AmbientLight(0xdbeafe, 0.9));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-    keyLight.position.set(5, 7, 8);
-    scene.add(keyLight);
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.85));
+    const sunLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    sunLight.position.set(7, 9, 10);
+    scene.add(sunLight);
 
-    const accentLight = new THREE.PointLight(0x38bdf8, 3.5, 18);
-    accentLight.position.set(-4, 1, 5);
-    scene.add(accentLight);
+    const rimLight = new THREE.PointLight(0x38bdf8, 4, 24);
+    rimLight.position.set(-7, -2, 6);
+    scene.add(rimLight);
 
-    const botsGroup = new THREE.Group();
-    scene.add(botsGroup);
-    let botRigs = [];
+    // Starfield
+    const starCount = 850;
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPositions[i * 3] = (Math.random() - 0.5) * 70;
+      starPositions[i * 3 + 1] = (Math.random() - 0.5) * 50;
+      starPositions[i * 3 + 2] = -Math.random() * 55 - 4;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    const starField = new THREE.Points(
+      starGeo,
+      new THREE.PointsMaterial({ color: 0xf8fafc, size: 0.14, transparent: true, opacity: 0.85 })
+    );
+    scene.add(starField);
 
-    function createFullBodyBot3D(colorHex) {
+    // 3D Planets
+    const planets = [];
+    function createPlanet(radius, colorHex, x, y, z, hasRing = false) {
+      const group = new THREE.Group();
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 32, 32),
+        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.6, metalness: 0.15 })
+      );
+      group.add(mesh);
+
+      if (hasRing) {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(radius * 1.35, radius * 2.0, 44),
+          new THREE.MeshStandardMaterial({
+            color: 0xbae6fd,
+            roughness: 0.45,
+            metalness: 0.2,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.5
+          })
+        );
+        ring.rotation.x = Math.PI / 2.4;
+        ring.rotation.y = 0.25;
+        group.add(ring);
+      }
+
+      group.position.set(x, y, z);
+      scene.add(group);
+      planets.push({ group, mesh, rotSpeed: 0.002 + Math.random() * 0.002 });
+    }
+
+    createPlanet(2.3, 0x38bdf8, -7.5, 3.4, -15, true);
+    createPlanet(3.1, 0x8b5cf6, 8.2, -3.0, -18, false);
+    createPlanet(1.3, 0x10b981, 6.5, 4.2, -12, false);
+
+    // 3D Spaceships
+    const ships = [];
+    function createShip(scale, accentHex, startX, y, z, dir) {
+      const ship = new THREE.Group();
+      const hullMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.3, metalness: 0.75 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.6 });
+      const glowMat = new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 1.0 });
+
+      const body = new THREE.Mesh(new THREE.ConeGeometry(0.42, 2.0, 18), hullMat);
+      body.rotation.z = -Math.PI / 2;
+      ship.add(body);
+
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 1.8), darkMat);
+      wing.position.set(-0.22, 0, 0);
+      ship.add(wing);
+
+      const thruster = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), glowMat);
+      thruster.position.set(-1.05, 0, 0);
+      ship.add(thruster);
+
+      ship.scale.setScalar(scale);
+      ship.position.set(startX, y, z);
+      if (dir < 0) ship.rotation.y = Math.PI;
+      scene.add(ship);
+      ships.push({ ship, dir, speed: (0.022 + Math.random() * 0.01) * dir, baseY: y, phase: Math.random() * 6 });
+    }
+
+    createShip(0.7, 0x38bdf8, -11, 2.5, -8, 1);
+    createShip(0.62, 0xa78bfa, 12, -2.8, -9, -1);
+
+    // Side-Peeking 3D Astro-Bots
+    const sideBotsGroup = new THREE.Group();
+    scene.add(sideBotsGroup);
+    let sideBotRigs = [];
+
+    function buildBot3D(colorHex) {
       const root = new THREE.Group();
       const suitMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.15 });
       const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.65 });
       const visorMat = new THREE.MeshStandardMaterial({ color: 0x060b18, roughness: 0.15, metalness: 0.85 });
       const glowMat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 1.5 });
 
-      // Helmet
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.56, 24, 24), suitMat);
-      head.position.set(0, 1.12, 0);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.54, 24, 24), suitMat);
+      head.position.set(0, 1.08, 0);
       root.add(head);
 
-      // Visor & Eyes
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.34, 0.24), visorMat);
-      visor.position.set(0, 1.13, 0.44);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.32, 0.24), visorMat);
+      visor.position.set(0, 1.09, 0.42);
       root.add(visor);
 
-      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), glowMat);
-      eyeL.position.set(-0.15, 1.14, 0.55);
-      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), glowMat);
-      eyeR.position.set(0.15, 1.14, 0.55);
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 12), glowMat);
+      eyeL.position.set(-0.145, 1.1, 0.53);
+      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 12), glowMat);
+      eyeR.position.set(0.145, 1.1, 0.53);
       root.add(eyeL, eyeR);
 
-      // Antenna
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.26, 8), suitMat);
-      pole.position.set(0, 1.78, 0);
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), glowMat);
-      orb.position.set(0, 1.93, 0);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.25, 8), suitMat);
+      pole.position.set(0, 1.72, 0);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 12), glowMat);
+      orb.position.set(0, 1.86, 0);
       root.add(pole, orb);
 
-      // Torso
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.72, 20), suitMat);
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.68, 18), suitMat);
       torso.position.set(0, 0.22, 0);
       root.add(torso);
 
-      // Belt & Core
-      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.385, 0.385, 0.12, 20), darkMat);
-      belt.position.set(0, -0.08, 0);
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.365, 0.365, 0.11, 18), darkMat);
+      belt.position.set(0, -0.06, 0);
       root.add(belt);
 
-      // Arms
-      const armGeo = new THREE.CylinderGeometry(0.09, 0.08, 0.54, 12);
+      const armGeo = new THREE.CylinderGeometry(0.085, 0.075, 0.5, 12);
       const armL = new THREE.Mesh(armGeo, suitMat);
-      armL.position.set(-0.52, 0.26, 0);
+      armL.position.set(-0.48, 0.26, 0);
       armL.rotation.z = 0.42;
       const armR = new THREE.Mesh(armGeo, suitMat);
-      armR.position.set(0.52, 0.26, 0);
+      armR.position.set(0.48, 0.26, 0);
       armR.rotation.z = -0.42;
       root.add(armL, armR);
 
-      // Legs
-      const legGeo = new THREE.CylinderGeometry(0.11, 0.1, 0.48, 12);
+      const legGeo = new THREE.CylinderGeometry(0.105, 0.095, 0.45, 12);
       const legL = new THREE.Mesh(legGeo, darkMat);
-      legL.position.set(-0.19, -0.52, 0);
+      legL.position.set(-0.18, -0.48, 0);
       const legR = new THREE.Mesh(legGeo, darkMat);
-      legR.position.set(0.19, -0.52, 0);
+      legR.position.set(0.18, -0.48, 0);
       root.add(legL, legR);
 
       return { root, armL, armR };
     }
 
-    function rebuildStageBots(agentList, activeId) {
-      while (botsGroup.children.length > 0) {
-        botsGroup.remove(botsGroup.children[0]);
+    function syncSideBots(agentList, activeId) {
+      while (sideBotsGroup.children.length > 0) {
+        sideBotsGroup.remove(sideBotsGroup.children[0]);
       }
-      botRigs = [];
+      sideBotRigs = [];
 
-      const n = Math.max(agentList.length, 1);
-      const gap = Math.min(2.4, 7.6 / n);
-      const startX = -((n - 1) * gap) / 2;
+      const visibleBots = agentList.slice(0, 4);
+      const ySlots = [2.1, -2.0, 0.2, -0.8];
 
-      agentList.forEach((bot, idx) => {
-        const rig = createFullBodyBot3D(bot.color || '#38bdf8');
-        const x = startX + idx * gap;
-        const y = -0.1;
-        rig.root.position.set(x, y, 0);
-        const selected = bot.id === activeId;
-        rig.root.scale.setScalar(selected ? 1.15 : 0.92);
-        botsGroup.add(rig.root);
-        botRigs.push({ id: bot.id, ...rig, baseX: x, baseY: y, phase: idx * 1.3, selected });
+      visibleBots.forEach((bot, idx) => {
+        const rig = buildBot3D(bot.color || '#38bdf8');
+        const isLeft = idx % 2 === 0;
+        const isSelected = bot.id === activeId;
+        // Rest slightly inside the side edges so they gently peek into view
+        const restX = isLeft ? (isSelected ? -5.3 : -6.1) : (isSelected ? 5.3 : 6.1);
+        const startX = isLeft ? -11.5 : 11.5;
+        const baseY = ySlots[idx % ySlots.length];
+
+        rig.root.position.set(startX, baseY, 1.5);
+        rig.root.scale.setScalar(isSelected ? 1.05 : 0.88);
+        rig.root.rotation.y = isLeft ? 0.55 : -0.55;
+        sideBotsGroup.add(rig.root);
+
+        sideBotRigs.push({
+          id: bot.id,
+          ...rig,
+          restX,
+          baseY,
+          isLeft,
+          isSelected,
+          phase: idx * 1.5
+        });
       });
     }
 
@@ -583,29 +493,47 @@
       aimY = -(e.clientY / window.innerHeight) * 2 + 1;
     });
 
-    function handleResize() {
-      initBgSpace();
-      const { w, h } = getStageSize();
-      camera.aspect = w / h;
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-    }
-    window.addEventListener('resize', handleResize);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
 
     const clock = new THREE.Clock();
-    function animateBots3D() {
+    function renderScene() {
       const t = clock.getElapsedTime();
-      botRigs.forEach((b) => {
-        b.root.position.y = b.baseY + Math.sin(t * 2.2 + b.phase) * 0.12;
-        b.root.rotation.y = THREE.MathUtils.lerp(b.root.rotation.y, aimX * 0.55, 0.08);
-        b.root.rotation.x = THREE.MathUtils.lerp(b.root.rotation.x, -aimY * 0.25 + 0.08, 0.08);
-        b.armL.rotation.z = 0.42 + Math.sin(t * 3.2 + b.phase) * 0.2;
-        b.armR.rotation.z = -0.42 - Math.sin(t * 3.2 + b.phase) * 0.2;
+      starField.rotation.y = t * 0.006;
+
+      planets.forEach(p => {
+        p.mesh.rotation.y += p.rotSpeed;
+        p.group.position.y += Math.sin(t * 0.6 + p.group.position.x) * 0.0012;
       });
+
+      ships.forEach(s => {
+        s.ship.position.x += s.speed;
+        s.ship.position.y = s.baseY + Math.sin(t * 1.4 + s.phase) * 0.22;
+        if (s.dir > 0 && s.ship.position.x > 13) s.ship.position.x = -13;
+        if (s.dir < 0 && s.ship.position.x < -13) s.ship.position.x = 13;
+      });
+
+      sideBotRigs.forEach(b => {
+        // Gentle side-peeking sway + entrance glide
+        const peekOffset = Math.sin(t * 1.35 + b.phase) * 0.35;
+        const targetX = b.restX + (b.isLeft ? peekOffset : -peekOffset);
+        b.root.position.x = THREE.MathUtils.lerp(b.root.position.x, targetX, 0.045);
+        b.root.position.y = b.baseY + Math.sin(t * 2.0 + b.phase) * 0.16;
+
+        const baseYaw = b.isLeft ? 0.55 : -0.55;
+        b.root.rotation.y = THREE.MathUtils.lerp(b.root.rotation.y, baseYaw + aimX * 0.35, 0.06);
+        b.root.rotation.x = THREE.MathUtils.lerp(b.root.rotation.x, -aimY * 0.2 + 0.06, 0.06);
+        b.armL.rotation.z = 0.42 + Math.sin(t * 3.0 + b.phase) * 0.18;
+        b.armR.rotation.z = -0.42 - Math.sin(t * 3.0 + b.phase) * 0.18;
+      });
+
       renderer.render(scene, camera);
-      requestAnimationFrame(animateBots3D);
+      requestAnimationFrame(renderScene);
     }
-    animateBots3D();
+    renderScene();
 
     /* --- Agentic Runtime, Manifest Validator & JSON-RPC Trace --- */
     const fallbackAgents = [
@@ -654,7 +582,6 @@
     const diagConsole = document.getElementById('diagConsole');
     const fleetPill = document.getElementById('fleetPill');
     const scorePill = document.getElementById('scorePill');
-    const stageFocusLabel = document.getElementById('stageFocusLabel');
 
     function nowTime() {
       return new Date().toLocaleTimeString([], { hour12: false });
@@ -698,7 +625,6 @@
       document.getElementById('selCaps').innerHTML = (bot.capabilities || [])
         .map(c => `<span class="tag">${c}</span>`)
         .join('');
-      stageFocusLabel.textContent = `3D Fleet Orbit • ${bot.name}`;
     }
 
     function syncTargetSelect() {
@@ -732,7 +658,7 @@
           selectedId = card.dataset.id;
           updateDetails();
           renderAll();
-          rebuildStageBots(agents, selectedId);
+          syncSideBots(agents, selectedId);
           const bot = agents.find(a => a.id === selectedId);
           pushTrace(`Focused <b>${bot.name}</b> (${bot.endpoint})`);
         });
@@ -741,7 +667,7 @@
       fleetPill.textContent = `${agents.length} Agents Ready`;
       updateDetails();
       syncTargetSelect();
-      rebuildStageBots(agents, selectedId);
+      syncSideBots(agents, selectedId);
     }
 
     function validateManifest() {
