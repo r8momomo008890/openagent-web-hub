@@ -1,0 +1,66 @@
+{
+  "spec_version": "0.1.0",
+  "network_name": "OpenAgent Web Hub",
+  "description": "A browser-native open agentic web directory and runtime for discovering, inspecting, and executing lightweight web agents.",
+  "author": "Mohamed Mostafa",
+  "license": "MIT",
+  "runtime": "./runtime.js",
+  "capabilities": ["discovery", "routing", "task_execution", "external_agent_inspection"],
+  "agents": [
+    {
+      "id": "coordinator",
+      "name": "Coordinator Agent",
+      "role": "Routes incoming user or agent requests to the most suitable specialist agent.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "task": { "type": "string", "description": "Natural language task or query" }
+        },
+        "required": ["task"]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "selected_agent": { "type": "string" },
+          "response": { "type": "string" }
+        }
+      }
+    },
+    {
+      "id": "discovery",
+      "name": "Discovery Agent",
+      "role": "Inspects this network manifest or external agentic website URLs and summarizes available capabilities.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "manifest_url": { "type": "string", "description": "URL to an external agent-network.json file" }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "agents_found": { "type": "number" },
+          "summary": { "type": "string" }
+        }
+      }
+    },
+    {
+      "id": "assistant",
+      "name": "Task Assistant Agent",
+      "role": "Executes general reasoning, summarization, and text transformation tasks locally or via an optional user-provided LLM key.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "prompt": { "type": "string" }
+        },
+        "required": ["prompt"]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "result": { "type": "string" }
+        }
+      }
+    }
+  ]
+}
