@@ -236,7 +236,7 @@
           <h2>Active Agent Fleet</h2>
           <button type="button" class="secondary" id="validateBtn">Validate Manifest</button>
         </div>
-        <p class="desc">Click any agent card to inspect its capabilities and highlight its mini 3D bot on the ledge.</p>
+        <p class="desc">Click any agent card to inspect its capabilities and highlight its cute 3D bot on the ledge.</p>
 
         <div class="agent-cards" id="agentCards"></div>
 
@@ -395,7 +395,7 @@
     createShip(0.7, 0x38bdf8, -11, 2.5, -8, 1);
     createShip(0.62, 0xa78bfa, 12, -2.8, -9, -1);
 
-    /* --- 2. Mini 3D Astro-Bots Sitting on Top & Bottom Ledges Kicking Legs (z-index: 20) --- */
+    /* --- 2. Cute Realistic Mini 3D Astro-Bots Sitting & Kicking Legs on Ledges (z-index: 20) --- */
     const ledgeCanvas = document.getElementById('ledgeBotsOverlay');
     const ledgeRenderer = new THREE.WebGLRenderer({ canvas: ledgeCanvas, antialias: true, alpha: true });
     ledgeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -403,83 +403,127 @@
 
     const ledgeScene = new THREE.Scene();
     const ledgeCamera = new THREE.OrthographicCamera(
-      0, window.innerWidth, window.innerHeight, 0, -200, 200
+      0, window.innerWidth, window.innerHeight, 0, -240, 240
     );
 
-    ledgeScene.add(new THREE.AmbientLight(0xffffff, 1.1));
-    const ledgeDir = new THREE.DirectionalLight(0xffffff, 2.2);
-    ledgeDir.position.set(300, 500, 200);
-    ledgeScene.add(ledgeDir);
+    ledgeScene.add(new THREE.AmbientLight(0xffffff, 1.15));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
+    keyLight.position.set(250, 450, 260);
+    ledgeScene.add(keyLight);
+
+    const fillAccent = new THREE.PointLight(0x38bdf8, 180, 700);
+    fillAccent.position.set(-200, 120, 180);
+    ledgeScene.add(fillAccent);
 
     const ledgeGroup = new THREE.Group();
     ledgeScene.add(ledgeGroup);
     let miniSitters = [];
 
-    function buildMiniSitter3D(colorHex) {
+    function buildCuteRealisticBot(colorHex) {
       const root = new THREE.Group();
-      const suitMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, metalness: 0.15 });
-      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.65 });
-      const visorMat = new THREE.MeshStandardMaterial({ color: 0x060b18, roughness: 0.15, metalness: 0.85 });
-      const glowMat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 1.5 });
+      const s = 34;
 
-      const scale = 22;
+      const shellMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.18, metalness: 0.22 });
+      const chromeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.85 });
+      const visorMat = new THREE.MeshStandardMaterial({ color: 0x050814, roughness: 0.08, metalness: 0.92 });
+      const bootMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.55 });
+      const glowMat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        emissive: colorHex,
+        emissiveIntensity: 1.75
+      });
 
-      // Helmet
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.46 * scale, 20, 20), suitMat);
-      head.position.set(0, 0.85 * scale, 0);
+      // Chubby cute helmet
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.52 * s, 28, 28), shellMat);
+      head.position.set(0, 0.92 * s, 0);
       root.add(head);
 
-      // Visor & Eyes
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.56 * scale, 0.26 * scale, 0.2 * scale), visorMat);
-      visor.position.set(0, 0.86 * scale, 0.36 * scale);
+      // Helmet rim ring
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.41 * s, 0.045 * s, 14, 32), chromeMat);
+      rim.position.set(0, 0.92 * s, 0.28 * s);
+      root.add(rim);
+
+      // Glossy dark visor + cute glowing eyes + tiny shine dots
+      const visor = new THREE.Mesh(new THREE.SphereGeometry(0.41 * s, 24, 20), visorMat);
+      visor.scale.set(1.08, 0.72, 0.45);
+      visor.position.set(0, 0.92 * s, 0.29 * s);
       root.add(visor);
 
-      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.06 * scale, 10, 10), glowMat);
-      eyeL.position.set(-0.12 * scale, 0.87 * scale, 0.45 * scale);
-      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.06 * scale, 10, 10), glowMat);
-      eyeR.position.set(0.12 * scale, 0.87 * scale, 0.45 * scale);
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.085 * s, 14, 14), glowMat);
+      eyeL.position.set(-0.15 * s, 0.93 * s, 0.44 * s);
+      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.085 * s, 14, 14), glowMat);
+      eyeR.position.set(0.15 * s, 0.93 * s, 0.44 * s);
       root.add(eyeL, eyeR);
 
-      // Antenna
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02 * scale, 0.02 * scale, 0.22 * scale, 8), suitMat);
-      pole.position.set(0, 1.38 * scale, 0);
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.065 * scale, 10, 10), glowMat);
-      orb.position.set(0, 1.5 * scale, 0);
-      root.add(pole, orb);
+      const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const shineL = new THREE.Mesh(new THREE.SphereGeometry(0.026 * s, 8, 8), shineMat);
+      shineL.position.set(-0.12 * s, 0.96 * s, 0.51 * s);
+      const shineR = new THREE.Mesh(new THREE.SphereGeometry(0.026 * s, 8, 8), shineMat);
+      shineR.position.set(0.18 * s, 0.96 * s, 0.51 * s);
+      root.add(shineL, shineR);
 
-      // Sitting Torso
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26 * scale, 0.3 * scale, 0.52 * scale, 16), suitMat);
-      torso.position.set(0, 0.16 * scale, 0);
+      // Cute top antenna with glowing beacon
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025 * s, 0.035 * s, 0.24 * s, 10), chromeMat);
+      stem.position.set(0, 1.52 * s, 0);
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.08 * s, 14, 14), glowMat);
+      beacon.position.set(0, 1.66 * s, 0);
+      root.add(stem, beacon);
+
+      // Rounded compact torso + accent chest trim
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.31 * s, 0.24 * s, 12, 20), shellMat);
+      torso.position.set(0, 0.2 * s, 0);
       root.add(torso);
 
-      // Arms
-      const armGeo = new THREE.CylinderGeometry(0.07 * scale, 0.065 * scale, 0.36 * scale, 10);
-      const armL = new THREE.Mesh(armGeo, suitMat);
-      armL.position.set(-0.38 * scale, 0.18 * scale, 0.08 * scale);
-      armL.rotation.z = 0.55;
-      const armR = new THREE.Mesh(armGeo, suitMat);
-      armR.position.set(0.38 * scale, 0.18 * scale, 0.08 * scale);
-      armR.rotation.z = -0.55;
-      root.add(armL, armR);
+      const chestBadge = new THREE.Mesh(new THREE.BoxGeometry(0.28 * s, 0.1 * s, 0.08 * s), glowMat);
+      chestBadge.position.set(0, 0.28 * s, 0.29 * s);
+      root.add(chestBadge);
 
-      // Pivots at hips so legs swing & kick over the edge like a kid sitting on a ledge
-      const legPivotL = new THREE.Group();
-      legPivotL.position.set(-0.15 * scale, -0.05 * scale, 0.05 * scale);
-      const legMeshL = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * scale, 0.075 * scale, 0.42 * scale, 10), darkMat);
-      legMeshL.position.set(0, -0.22 * scale, 0.06 * scale);
-      legMeshL.rotation.x = 0.35;
-      legPivotL.add(legMeshL);
-      root.add(legPivotL);
+      // Cute arms (left waves gently, right rests near edge)
+      const armGeo = new THREE.CapsuleGeometry(0.078 * s, 0.24 * s, 8, 14);
+      const handGeo = new THREE.SphereGeometry(0.095 * s, 12, 12);
 
-      const legPivotR = new THREE.Group();
-      legPivotR.position.set(0.15 * scale, -0.05 * scale, 0.05 * scale);
-      const legMeshR = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * scale, 0.075 * scale, 0.42 * scale, 10), darkMat);
-      legMeshR.position.set(0, -0.22 * scale, 0.06 * scale);
-      legMeshR.rotation.x = 0.35;
-      legPivotR.add(legMeshR);
-      root.add(legPivotR);
+      const armL = new THREE.Mesh(armGeo, shellMat);
+      armL.position.set(-0.44 * s, 0.24 * s, 0.08 * s);
+      armL.rotation.z = 0.65;
+      const handL = new THREE.Mesh(handGeo, glowMat);
+      handL.position.set(-0.56 * s, 0.06 * s, 0.12 * s);
+      root.add(armL, handL);
 
-      return { root, legPivotL, legPivotR, armL, armR };
+      const armR = new THREE.Mesh(armGeo, shellMat);
+      armR.position.set(0.44 * s, 0.24 * s, 0.08 * s);
+      armR.rotation.z = -0.65;
+      const handR = new THREE.Mesh(handGeo, glowMat);
+      handR.position.set(0.56 * s, 0.06 * s, 0.12 * s);
+      root.add(armR, handR);
+
+      // Prominent dangling legs with knees & cute space boots kicking over the edge
+      function createDanglingLeg(sideSign) {
+        const pivot = new THREE.Group();
+        pivot.position.set(sideSign * 0.17 * s, 0.02 * s, 0.08 * s);
+
+        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.095 * s, 0.22 * s, 8, 14), shellMat);
+        thigh.position.set(0, -0.18 * s, 0.08 * s);
+        thigh.rotation.x = 0.35;
+        pivot.add(thigh);
+
+        const knee = new THREE.Mesh(new THREE.SphereGeometry(0.085 * s, 12, 12), chromeMat);
+        knee.position.set(0, -0.32 * s, 0.14 * s);
+        pivot.add(knee);
+
+        const boot = new THREE.Mesh(new THREE.BoxGeometry(0.2 * s, 0.16 * s, 0.28 * s), bootMat);
+        boot.position.set(0, -0.44 * s, 0.19 * s);
+        const bootStripe = new THREE.Mesh(new THREE.BoxGeometry(0.21 * s, 0.04 * s, 0.12 * s), glowMat);
+        bootStripe.position.set(0, -0.42 * s, 0.24 * s);
+        pivot.add(boot, bootStripe);
+
+        return pivot;
+      }
+
+      const legPivotL = createDanglingLeg(-1);
+      const legPivotR = createDanglingLeg(1);
+      root.add(legPivotL, legPivotR);
+
+      return { root, legPivotL, legPivotR, armL, armR, handL, handR };
     }
 
     function positionMiniSitters(agentList, activeId) {
@@ -496,28 +540,27 @@
       const r2 = runnerPanel.getBoundingClientRect();
       const vh = window.innerHeight;
 
-      // Spots along top and bottom edges of the two main panels
       const spots = [
-        { x: r1.left + 85, yTop: vh - r1.top, edge: 'top' },
-        { x: r1.right - 95, yTop: vh - r1.bottom, edge: 'bottom' },
-        { x: r2.left + 90, yTop: vh - r2.top, edge: 'top' },
-        { x: r2.right - 90, yTop: vh - r2.bottom, edge: 'bottom' }
+        { x: r1.left + 110, yLedge: vh - r1.top },
+        { x: r1.right - 125, yLedge: vh - r1.bottom },
+        { x: r2.left + 110, yLedge: vh - r2.top },
+        { x: r2.right - 125, yLedge: vh - r2.bottom }
       ];
 
       agentList.slice(0, 4).forEach((bot, idx) => {
         const sp = spots[idx % spots.length];
-        const rig = buildMiniSitter3D(bot.color || '#38bdf8');
+        const rig = buildCuteRealisticBot(bot.color || '#38bdf8');
         const isSel = bot.id === activeId;
-        rig.root.position.set(sp.x, sp.yTop + 4, 20);
-        rig.root.scale.setScalar(isSel ? 1.12 : 0.95);
+        rig.root.position.set(sp.x, sp.yLedge + 6, 30);
+        rig.root.scale.setScalar(isSel ? 1.1 : 0.96);
         ledgeGroup.add(rig.root);
 
         miniSitters.push({
           id: bot.id,
           ...rig,
           baseX: sp.x,
-          baseY: sp.yTop + 4,
-          phase: idx * 1.35
+          baseY: sp.yLedge + 6,
+          phase: idx * 1.4
         });
       });
     }
@@ -566,16 +609,17 @@
         if (s.dir < 0 && s.ship.position.x < -13) s.ship.position.x = 13;
       });
 
-      // Kid-like leg swinging while sitting on top/bottom edges
       miniSitters.forEach((m) => {
-        m.root.position.y = m.baseY + Math.abs(Math.sin(t * 3.2 + m.phase)) * 2.5;
-        m.root.rotation.y = THREE.MathUtils.lerp(m.root.rotation.y, pointerNormX * 0.35, 0.08);
-        m.root.rotation.x = THREE.MathUtils.lerp(m.root.rotation.x, -pointerNormY * 0.15 + 0.12, 0.08);
+        m.root.position.y = m.baseY + Math.abs(Math.sin(t * 3.4 + m.phase)) * 3.5;
+        m.root.rotation.y = THREE.MathUtils.lerp(m.root.rotation.y, pointerNormX * 0.32, 0.08);
+        m.root.rotation.x = THREE.MathUtils.lerp(m.root.rotation.x, -pointerNormY * 0.14 + 0.16, 0.08);
 
-        m.legPivotL.rotation.x = Math.sin(t * 5.2 + m.phase) * 0.55;
-        m.legPivotR.rotation.x = Math.sin(t * 5.2 + m.phase + Math.PI) * 0.55;
-        m.armL.rotation.z = 0.55 + Math.sin(t * 3.4 + m.phase) * 0.14;
-        m.armR.rotation.z = -0.55 - Math.sin(t * 3.4 + m.phase) * 0.14;
+        // Playful alternating leg swings like a kid sitting on a ledge
+        m.legPivotL.rotation.x = Math.sin(t * 5.6 + m.phase) * 0.65;
+        m.legPivotR.rotation.x = Math.sin(t * 5.6 + m.phase + Math.PI) * 0.65;
+
+        m.armL.rotation.z = 0.65 + Math.sin(t * 4.2 + m.phase) * 0.22;
+        m.armR.rotation.z = -0.65 - Math.sin(t * 4.2 + m.phase) * 0.22;
       });
 
       bgRenderer.render(bgScene, bgCamera);
@@ -854,7 +898,7 @@
 
       renderAll();
       validateManifest();
-      pushTrace(`Registered new agent <b>${name}</b> (<code>${rawId}</code>) and spawned mini 3D bot.`);
+      pushTrace(`Registered new agent <b>${name}</b> (<code>${rawId}</code>) and spawned cute mini 3D bot.`);
     });
 
     document.getElementById('validateBtn').addEventListener('click', validateManifest);
