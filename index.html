@@ -1,4 +1,4 @@
-  <!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -34,6 +34,86 @@
       z-index: 0;
       pointer-events: none;
     }
+
+    /* --- PS5 Astro-Style Intro Overlay --- */
+    #introScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.2), rgba(5, 8, 20, 0.94) 70%);
+      backdrop-filter: blur(10px);
+      transition: opacity 0.45s ease, visibility 0.45s ease, transform 0.45s ease;
+    }
+    #introScreen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+    .intro-card {
+      max-width: 660px;
+      width: 100%;
+      text-align: center;
+      padding: 36px 28px;
+      border-radius: 26px;
+      background: rgba(11, 18, 38, 0.85);
+      border: 1px solid rgba(125, 211, 252, 0.34);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(56, 189, 248, 0.14);
+    }
+    .intro-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 14px;
+    }
+    .intro-title {
+      font-size: clamp(1.7rem, 4vw, 2.5rem);
+      font-weight: 900;
+      line-height: 1.15;
+    }
+    .intro-sub {
+      color: var(--muted);
+      font-size: 0.96rem;
+      max-width: 520px;
+      margin: 10px auto 22px;
+      line-height: 1.55;
+    }
+    .intro-bots {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 24px;
+      margin: 10px 0 26px;
+      flex-wrap: wrap;
+    }
+    .launch-btn {
+      font-size: 1rem;
+      padding: 13px 30px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--cyan), var(--emerald));
+      color: #04101d;
+      font-weight: 800;
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.38);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .launch-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 0 36px rgba(52, 211, 153, 0.45);
+    }
+
     .container {
       max-width: 1180px;
       margin: 0 auto;
@@ -155,7 +235,7 @@
       background: rgba(6, 10, 20, 0.92);
       color: var(--text);
     }
-    button {
+    button.action-btn {
       background: linear-gradient(135deg, var(--cyan), var(--violet));
       color: #061021;
       font-weight: 700;
@@ -163,13 +243,14 @@
       border: none;
       transition: filter 0.15s ease, transform 0.15s ease;
     }
-    button:hover { filter: brightness(1.08); }
-    button:active { transform: scale(0.99); }
+    button.action-btn:hover { filter: brightness(1.08); }
+    button.action-btn:active { transform: scale(0.99); }
     button.ghost {
       background: rgba(15, 23, 42, 0.85);
       color: var(--text);
       border: 1px solid var(--border);
       font-weight: 600;
+      cursor: pointer;
     }
     .log-box {
       margin-top: 14px;
@@ -217,6 +298,19 @@
 <body>
   <canvas id="spaceCanvas"></canvas>
 
+  <!-- PS5 Astro-Inspired Splash / Start Screen -->
+  <div id="introScreen">
+    <div class="intro-card">
+      <span class="intro-tag">OpenAgent Web Hub • Orbital Station</span>
+      <h1 class="intro-title">Ready for Autonomous Web Discovery?</h1>
+      <p class="intro-sub">
+        Your full-body Astro fleet is standing by in orbit. Launch the mission hub to inspect manifests, route tasks, and deploy custom web agents.
+      </p>
+      <div class="intro-bots" id="introBots"></div>
+      <button type="button" class="launch-btn" id="launchBtn">Launch Fleet</button>
+    </div>
+  </div>
+
   <div class="container">
     <header>
       <div>
@@ -226,6 +320,7 @@
         </div>
       </div>
       <div class="header-right">
+        <button type="button" class="ghost" id="openIntroBtn">Intro Screen</button>
         <span class="badge" id="networkBadge">Syncing manifest...</span>
         <span class="badge ok" id="complianceBadge">Protocol Score: --%</span>
       </div>
@@ -268,7 +363,7 @@
             value="Discover web agents and summarize capabilities"
             placeholder="Enter a task for the agent network..."
           />
-          <button type="button" id="runBtn">Run Task</button>
+          <button type="button" class="action-btn" id="runBtn">Run Task</button>
         </div>
         <div class="log-box" id="logBox">
           <div class="log-line"><span class="log-time">[READY]</span> Initializing browser-native agent runtime...</div>
@@ -287,7 +382,7 @@
           <input id="newAgentName" type="text" placeholder="Bot Name (e.g., Shield-V)" />
           <input id="newAgentRole" type="text" placeholder="Role (e.g., Schema & Security Auditor)" />
           <input id="newAgentCaps" type="text" placeholder="Capabilities comma-separated (e.g., audit, schema)" />
-          <button type="button" id="addAgentBtn">+ Add Agent</button>
+          <button type="button" class="action-btn" id="addAgentBtn">+ Add Agent</button>
         </div>
       </section>
 
@@ -387,7 +482,6 @@
       ctx.scale(s.speed < 0 ? -s.scale : s.scale, s.scale);
       ctx.globalAlpha = 0.65;
 
-      // Engine flame
       ctx.fillStyle = '#fbbf24';
       ctx.beginPath();
       ctx.moveTo(-22, 0);
@@ -397,7 +491,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Hull
       ctx.fillStyle = '#e2e8f0';
       ctx.beginPath();
       ctx.moveTo(22, 0);
@@ -407,7 +500,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Cockpit stripe
       ctx.fillStyle = s.tint;
       ctx.beginPath();
       ctx.ellipse(3, 0, 8, 3.5, 0, 0, Math.PI * 2);
@@ -502,27 +594,26 @@
     let lastRpcTrace = [];
 
     const stage = document.getElementById('botsStage');
+    const introBots = document.getElementById('introBots');
+    const introScreen = document.getElementById('introScreen');
     const logBox = document.getElementById('logBox');
     const diagBox = document.getElementById('diagBox');
     const agentSelect = document.getElementById('agentSelect');
     const networkBadge = document.getElementById('networkBadge');
     const complianceBadge = document.getElementById('complianceBadge');
 
-    function astroBotSvg(accent, id) {
+    function astroBotSvg(accent, id, sizeW = 88, sizeH = 106) {
       return `
-        <svg class="astro-float" width="88" height="106" viewBox="0 0 100 120" fill="none">
-          <!-- Antenna & Halo -->
+        <svg class="astro-float" width="${sizeW}" height="${sizeH}" viewBox="0 0 100 120" fill="none">
           <line x1="50" y1="6" x2="50" y2="17" stroke="${accent}" stroke-width="3" stroke-linecap="round"/>
           <circle cx="50" cy="6" r="4.5" fill="${accent}"/>
           <ellipse cx="50" cy="34" rx="29" ry="7" stroke="${accent}" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.7"/>
 
-          <!-- Full-Body Astro Helmet & Suit -->
           <rect x="25" y="17" width="50" height="36" rx="18" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
           <rect x="30" y="22" width="40" height="24" rx="12" fill="#091124" stroke="${accent}" stroke-width="2"/>
           <circle class="eye" data-eye="${id}" cx="42" cy="34" r="3.6" fill="${accent}"/>
           <circle class="eye" data-eye="${id}" cx="58" cy="34" r="3.6" fill="${accent}"/>
 
-          <!-- Left & Right Arms -->
           <g class="arm-l">
             <path d="M25 60 Q12 65 14 78" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round" fill="none"/>
             <circle cx="14" cy="80" r="5" fill="${accent}"/>
@@ -532,18 +623,24 @@
             <circle cx="86" cy="80" r="5" fill="${accent}"/>
           </g>
 
-          <!-- Torso -->
           <rect x="31" y="54" width="38" height="32" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
           <circle cx="50" cy="69" r="6" fill="#0f172a" stroke="${accent}" stroke-width="2"/>
           <rect x="35" y="81" width="30" height="6" rx="3" fill="${accent}" opacity="0.85"/>
 
-          <!-- Legs & Boots -->
           <rect x="35" y="86" width="10" height="17" rx="5" fill="#e2e8f0"/>
           <rect x="55" y="86" width="10" height="17" rx="5" fill="#e2e8f0"/>
           <rect x="32" y="100" width="15" height="8" rx="4" fill="#0f172a" stroke="${accent}" stroke-width="1.8"/>
           <rect x="53" y="100" width="15" height="8" rx="4" fill="#0f172a" stroke="${accent}" stroke-width="1.8"/>
         </svg>
       `;
+    }
+
+    function renderIntroBots() {
+      introBots.innerHTML = agents.slice(0, 3).map((bot, i) => `
+        <div style="transform: ${i === 1 ? 'scale(1.12)' : 'scale(0.96)'};">
+          ${astroBotSvg(bot.color || '#38bdf8', `intro-${bot.id}`, 84, 102)}
+        </div>
+      `).join('');
     }
 
     function syncSelect() {
@@ -589,6 +686,7 @@
         });
       });
 
+      renderIntroBots();
       syncSelect();
       updateInspector();
       networkBadge.textContent = `${agents.length} Agents Online • agent-network.json`;
@@ -670,6 +768,15 @@
         const dy = Math.max(-3, Math.min(3, (e.clientY - cy) / 45));
         eye.style.transform = `translate(${dx}px, ${dy}px)`;
       });
+    });
+
+    document.getElementById('launchBtn').addEventListener('click', () => {
+      introScreen.classList.add('hidden');
+      addLog(`<span style="color:var(--emerald);">Fleet launched from orbital intro station.</span>`);
+    });
+
+    document.getElementById('openIntroBtn').addEventListener('click', () => {
+      introScreen.classList.remove('hidden');
     });
 
     document.getElementById('runBtn').addEventListener('click', () => {
