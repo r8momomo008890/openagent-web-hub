@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenAgent Web Hub — Interactive Agentic Runtime</title>
+  <title>OpenAgent Web Hub — 3D Agentic Runtime</title>
   <style>
     :root {
-      --bg: #050814;
-      --panel: rgba(14, 22, 44, 0.82);
-      --border: rgba(125, 211, 252, 0.24);
+      --bg: #040711;
+      --panel: rgba(11, 18, 36, 0.78);
+      --border: rgba(125, 211, 252, 0.22);
       --text: #f8fafc;
       --muted: #94a3b8;
       --cyan: #38bdf8;
@@ -22,11 +22,11 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 22px;
+      padding: 20px;
       position: relative;
       overflow-x: hidden;
     }
-    #spaceCanvas {
+    #scene3d {
       position: fixed;
       inset: 0;
       width: 100%;
@@ -34,84 +34,8 @@
       z-index: 0;
       pointer-events: none;
     }
-
-    /* --- Clean Astro Splash Screen --- */
-    #introScreen {
-      position: fixed;
-      inset: 0;
-      z-index: 30;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: radial-gradient(circle at 50% 25%, rgba(56, 189, 248, 0.2), rgba(5, 8, 20, 0.92) 72%);
-      backdrop-filter: blur(10px);
-      transition: opacity 0.35s ease, visibility 0.35s ease;
-    }
-    #introScreen.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-    .intro-card {
-      max-width: 620px;
-      width: 100%;
-      text-align: center;
-      padding: 32px 26px;
-      border-radius: 24px;
-      background: rgba(12, 19, 40, 0.9);
-      border: 1px solid rgba(125, 211, 252, 0.34);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-    }
-    .intro-pill {
-      display: inline-block;
-      font-size: 0.76rem;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--cyan);
-      border: 1px solid rgba(56, 189, 248, 0.32);
-      margin-bottom: 12px;
-    }
-    .intro-title {
-      font-size: clamp(1.6rem, 3.6vw, 2.25rem);
-      font-weight: 800;
-      line-height: 1.2;
-    }
-    .intro-sub {
-      color: var(--muted);
-      font-size: 0.94rem;
-      max-width: 500px;
-      margin: 10px auto 20px;
-      line-height: 1.55;
-    }
-    .intro-bots {
-      display: flex;
-      justify-content: center;
-      align-items: flex-end;
-      gap: 20px;
-      margin: 8px 0 24px;
-      flex-wrap: wrap;
-    }
-    .launch-btn {
-      font-size: 0.98rem;
-      padding: 12px 28px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, var(--cyan), var(--emerald));
-      color: #04101d;
-      font-weight: 800;
-      cursor: pointer;
-      border: none;
-      box-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
-      transition: transform 0.16s ease;
-    }
-    .launch-btn:hover { transform: translateY(-2px); }
-
-    .container {
-      max-width: 1180px;
+    .app {
+      max-width: 1200px;
       margin: 0 auto;
       position: relative;
       z-index: 1;
@@ -122,398 +46,487 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-bottom: 18px;
-      padding: 16px 20px;
+      padding: 16px 22px;
+      border-radius: 18px;
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(14px);
+      margin-bottom: 18px;
     }
-    .title { font-size: 1.4rem; font-weight: 800; }
-    .subtitle { color: var(--muted); font-size: 0.86rem; margin-top: 2px; }
-    .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .badge {
+    .brand-title { font-size: 1.4rem; font-weight: 800; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+    .pills { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .pill {
       padding: 6px 12px;
       border-radius: 999px;
       font-size: 0.78rem;
-      font-weight: 600;
+      font-weight: 700;
       background: rgba(56, 189, 248, 0.14);
       color: var(--cyan);
       border: 1px solid rgba(56, 189, 248, 0.34);
     }
-    .badge.ok {
+    .pill.ok {
       background: rgba(52, 211, 153, 0.14);
       color: var(--emerald);
       border-color: rgba(52, 211, 153, 0.34);
     }
-    .grid {
+    .layout {
       display: grid;
-      grid-template-columns: 1.35fr 1fr;
+      grid-template-columns: 1.25fr 1fr;
       gap: 18px;
     }
-    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
-    .card {
+    @media (max-width: 940px) { .layout { grid-template-columns: 1fr; } }
+    .panel {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 18px 20px;
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(14px);
     }
-    .section-top {
+    .panel-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
+      margin-bottom: 6px;
     }
-    .section-top h2 { font-size: 1.12rem; }
-    .helper-text { color: var(--muted); font-size: 0.84rem; margin-top: 4px; }
-    .bots-stage {
+    .panel-head h2 { font-size: 1.1rem; font-weight: 700; }
+    .desc { font-size: 0.84rem; color: var(--muted); margin-bottom: 14px; }
+    .agent-cards {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 12px;
-      margin-top: 14px;
     }
-    .bot-card {
-      background: rgba(8, 13, 27, 0.84);
+    .agent-card {
+      background: rgba(6, 11, 24, 0.82);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 10px;
-      text-align: center;
+      border-radius: 14px;
+      padding: 14px;
       cursor: pointer;
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
-    .bot-card:hover {
-      transform: translateY(-4px);
+    .agent-card:hover {
+      transform: translateY(-3px);
       border-color: var(--cyan);
-      box-shadow: 0 10px 24px rgba(56, 189, 248, 0.16);
     }
-    .bot-card.active {
+    .agent-card.selected {
       border-color: var(--emerald);
-      box-shadow: 0 0 22px rgba(52, 211, 153, 0.2);
+      box-shadow: 0 0 22px rgba(52, 211, 153, 0.18);
     }
-    .bot-name { font-weight: 700; margin-top: 6px; font-size: 0.96rem; }
-    .bot-id { font-size: 0.72rem; color: var(--cyan); font-family: monospace; }
-    .bot-role { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-    .bot-status {
+    .agent-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .agent-name { font-weight: 700; font-size: 0.95rem; }
+    .agent-id { font-family: monospace; font-size: 0.74rem; color: var(--cyan); margin-top: 4px; }
+    .agent-role { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .status-chip {
       display: inline-block;
-      margin-top: 8px;
-      font-size: 0.73rem;
-      padding: 3px 10px;
+      margin-top: 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
       border-radius: 999px;
       background: rgba(52, 211, 153, 0.14);
       color: var(--emerald);
     }
-    .inspector-box {
+    .status-chip.busy {
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--amber);
+    }
+    .detail-box {
       margin-top: 14px;
       padding: 13px 14px;
       border-radius: 14px;
-      background: rgba(6, 10, 22, 0.86);
+      background: rgba(5, 9, 19, 0.88);
       border: 1px solid var(--border);
       font-size: 0.85rem;
+      line-height: 1.5;
     }
-    .caps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .cap-tag {
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tag {
       font-family: monospace;
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       padding: 3px 8px;
       border-radius: 6px;
       background: rgba(167, 139, 250, 0.15);
-      color: #ddd6fe;
-      border: 1px solid rgba(167, 139, 250, 0.32);
+      color: #e9d5ff;
+      border: 1px solid rgba(167, 139, 250, 0.3);
     }
-    .controls { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     input, select, button {
       border-radius: 10px;
       border: 1px solid var(--border);
       font-size: 0.88rem;
-      padding: 10px 13px;
+      padding: 10px 12px;
     }
     input, select {
       flex: 1;
-      min-width: 165px;
-      background: rgba(6, 10, 22, 0.92);
+      min-width: 150px;
+      background: rgba(5, 9, 19, 0.92);
       color: var(--text);
     }
-    button.action-btn {
+    button.primary {
       background: linear-gradient(135deg, var(--cyan), var(--violet));
-      color: #061021;
-      font-weight: 700;
-      cursor: pointer;
+      color: #050b18;
+      font-weight: 800;
       border: none;
-      transition: filter 0.15s ease;
+      cursor: pointer;
     }
-    button.action-btn:hover { filter: brightness(1.08); }
-    button.ghost {
-      background: rgba(15, 23, 42, 0.86);
+    button.primary:hover { filter: brightness(1.08); }
+    button.secondary {
+      background: rgba(15, 23, 42, 0.85);
       color: var(--text);
-      border: 1px solid var(--border);
       font-weight: 600;
       cursor: pointer;
     }
-    button.ghost:hover { border-color: var(--cyan); }
-    .log-box {
-      margin-top: 14px;
-      background: rgba(4, 7, 15, 0.92);
+    button.secondary:hover { border-color: var(--cyan); }
+    .console {
+      background: rgba(3, 6, 14, 0.94);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 13px;
       font-family: monospace;
-      font-size: 0.81rem;
-      min-height: 215px;
-      max-height: 295px;
+      font-size: 0.8rem;
+      min-height: 225px;
+      max-height: 310px;
       overflow-y: auto;
       line-height: 1.55;
       white-space: pre-wrap;
       word-break: break-word;
     }
-    .log-line { margin-bottom: 6px; color: #cbd5e1; }
+    .log-entry { margin-bottom: 6px; color: #cbd5e1; }
     .log-time { color: var(--cyan); }
-    .sub-grid {
+    .lower {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 18px;
       margin-top: 18px;
     }
-    @media (max-width: 920px) { .sub-grid { grid-template-columns: 1fr; } }
-    .form-stack { display: grid; gap: 10px; margin-top: 12px; }
-    .eye { transition: transform 0.1s ease; transform-origin: center; }
-    .astro-float { animation: astroBob 2.8s ease-in-out infinite; }
-    .arm-l { transform-origin: 35px 61px; animation: armWaveL 2.6s ease-in-out infinite; }
-    .arm-r { transform-origin: 65px 61px; animation: armWaveR 2.6s ease-in-out infinite; }
-    @keyframes astroBob {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-5px); }
-    }
-    @keyframes armWaveL {
-      0%, 100% { transform: rotate(3deg); }
-      50% { transform: rotate(-9deg); }
-    }
-    @keyframes armWaveR {
-      0%, 100% { transform: rotate(-3deg); }
-      50% { transform: rotate(9deg); }
-    }
+    @media (max-width: 940px) { .lower { grid-template-columns: 1fr; } }
+    .stack { display: grid; gap: 10px; }
   </style>
 </head>
 <body>
-  <canvas id="spaceCanvas"></canvas>
+  <canvas id="scene3d"></canvas>
 
-  <div id="introScreen">
-    <div class="intro-card">
-      <span class="intro-pill">OpenAgent Web Hub • Orbital Station</span>
-      <h1 class="intro-title">Interactive Agentic Web Runtime</h1>
-      <p class="intro-sub">
-        Explore live agent manifests, inspect capabilities, route tasks across autonomous agents, and deploy new nodes directly in the browser.
-      </p>
-      <div class="intro-bots" id="introBots"></div>
-      <button type="button" class="launch-btn" id="launchBtn">Start Demo</button>
-    </div>
-  </div>
-
-  <div class="container">
+  <div class="app">
     <header>
       <div>
-        <div class="title">OpenAgent Web Hub</div>
-        <div class="subtitle">Browser-Native Open Agentic Web Directory & Interactive Runtime</div>
+        <div class="brand-title">OpenAgent Web Hub</div>
+        <div class="brand-sub">3D Space Directory, Manifest Verifier & Live JSON-RPC Agent Runner</div>
       </div>
-      <div class="header-right">
-        <button type="button" class="ghost" id="openIntroBtn">Intro Screen</button>
-        <span class="badge" id="networkBadge">Syncing manifest...</span>
-        <span class="badge ok" id="complianceBadge">Protocol Score: --%</span>
+      <div class="pills">
+        <span class="pill" id="fleetPill">Loading agents...</span>
+        <span class="pill ok" id="scorePill">Protocol Score: --%</span>
       </div>
     </header>
 
-    <div class="grid">
-      <section class="card">
-        <div class="section-top">
-          <h2>Interactive Astro Fleet</h2>
-          <button type="button" class="ghost" id="validateBtn">Validate Manifest</button>
+    <div class="layout">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Active Agent Fleet</h2>
+          <button type="button" class="secondary" id="validateBtn">Validate Manifest</button>
         </div>
-        <p class="helper-text">Click any astro-bot to inspect its role & capabilities, or run a task on the right.</p>
+        <p class="desc">Click any agent card to focus its 3D bot in space and inspect its capabilities.</p>
 
-        <div class="bots-stage" id="botsStage"></div>
+        <div class="agent-cards" id="agentCards"></div>
 
-        <div class="inspector-box" id="inspector">
+        <div class="detail-box">
           <div>
-            <strong>Selected Bot:</strong> <span id="selectedBotName">Coordinator Agent (coordinator)</span> —
-            <span id="selectedBotDesc" style="color: var(--muted);">Routes incoming user or agent requests to the most suitable specialist agent.</span>
+            <strong>Selected Agent:</strong> <span id="selName">-</span>
+            <span id="selId" style="font-family:monospace;color:var(--cyan);font-size:0.78rem;"></span>
           </div>
-          <div style="margin-top: 6px; font-size: 0.78rem; color: var(--cyan);">
-            Endpoint: <span id="selectedBotEndpoint">local://agents/coordinator</span>
+          <div id="selDesc" style="color:var(--muted);margin-top:4px;">-</div>
+          <div style="margin-top:6px;font-size:0.78rem;color:var(--cyan);">
+            Endpoint: <span id="selEndpoint">-</span>
           </div>
-          <div class="caps" id="selectedBotCaps"></div>
+          <div class="tags" id="selCaps"></div>
         </div>
       </section>
 
-      <section class="card">
-        <div class="section-top">
-          <h2>Task Runner & Trace</h2>
-          <button type="button" class="ghost" id="toggleJsonBtn">Show JSON-RPC</button>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Live Task Execution & Trace</h2>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="secondary" id="copyTraceBtn">Copy Trace</button>
+            <button type="button" class="secondary" id="toggleFormatBtn">JSON-RPC View</button>
+          </div>
         </div>
-        <p class="helper-text">Choose an agent or Auto-Route, enter a task, and click Run Task.</p>
-        <div class="controls">
-          <select id="agentSelect"></select>
-          <input
-            id="taskInput"
-            type="text"
-            value="Discover web agents and summarize capabilities"
-            placeholder="Enter a task for the agent network..."
-          />
-          <button type="button" class="action-btn" id="runBtn">Run Task</button>
+        <p class="desc">Run a real local execution pipeline across one agent or the full fleet.</p>
+
+        <div class="row">
+          <select id="targetSelect"></select>
+          <input id="taskInput" type="text" value="Discover web agents and summarize capabilities" placeholder="Enter task..." />
+          <button type="button" class="primary" id="runTaskBtn">Run Task</button>
         </div>
-        <div class="log-box" id="logBox">
-          <div class="log-line"><span class="log-time">[READY]</span> Initializing browser-native agent runtime...</div>
-        </div>
+
+        <div class="console" id="traceConsole"></div>
       </section>
     </div>
 
-    <div class="sub-grid">
-      <section class="card">
-        <h2>Deploy New Agent to Fleet</h2>
-        <p class="helper-text">Add a custom agent node live and test routing immediately.</p>
-        <div class="form-stack">
-          <input id="newAgentId" type="text" placeholder="Agent ID (e.g., validator)" />
-          <input id="newAgentName" type="text" placeholder="Bot Name (e.g., Shield-V)" />
-          <input id="newAgentRole" type="text" placeholder="Role (e.g., Schema & Security Auditor)" />
-          <input id="newAgentCaps" type="text" placeholder="Capabilities comma-separated (e.g., audit, schema)" />
-          <button type="button" class="action-btn" id="addAgentBtn">+ Add Agent</button>
+    <div class="lower">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Register New Agent</h2>
+        </div>
+        <p class="desc">Add a custom agent node live and test routing immediately.</p>
+        <div class="stack">
+          <input id="inId" type="text" placeholder="Agent ID (e.g., security-auditor)" />
+          <input id="inName" type="text" placeholder="Agent Name (e.g., Auditor Bot)" />
+          <input id="inRole" type="text" placeholder="Role (e.g., Manifest & Endpoint Verifier)" />
+          <input id="inCaps" type="text" placeholder="Capabilities separated by commas (e.g., verify, audit)" />
+          <button type="button" class="primary" id="addAgentBtn">+ Add Agent</button>
         </div>
       </section>
 
-      <section class="card">
-        <h2>Manifest & Protocol Diagnostics</h2>
-        <p class="helper-text">Verifies <code>./agent-network.json</code> structure, unique IDs, and capability coverage.</p>
-        <div class="log-box" id="diagBox" style="min-height: 170px; max-height: 220px;">
-          <div class="log-line"><span class="log-time">[INFO]</span> Click "Validate Manifest" to inspect protocol fields.</div>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Manifest Diagnostics</h2>
         </div>
+        <p class="desc">Checks <code>./agent-network.json</code> availability, schema fields, and capability coverage.</p>
+        <div class="console" id="diagConsole" style="min-height:175px;max-height:225px;"></div>
       </section>
     </div>
   </div>
 
-  <script>
-    const canvas = document.getElementById('spaceCanvas');
-    const ctx = canvas.getContext('2d');
-    let stars = [], planets = [], ships = [];
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
 
-    function initSpace() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+    /* --- Realistic 3D Space & Astro-Bot Scene (Three.js) --- */
+    const canvas = document.getElementById('scene3d');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
 
-      stars = Array.from({ length: 105 }, () => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        r: Math.random() * 1.6 + 0.4,
-        speed: Math.random() * 0.3 + 0.08,
-        alpha: Math.random() * 0.65 + 0.25
-      }));
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 1.2, 11);
 
-      planets = [
-        { x: canvas.width * 0.12, y: canvas.height * 0.22, r: 30, color: '#38bdf8', ring: true, dx: 0.03, dy: 0.015 },
-        { x: canvas.width * 0.88, y: canvas.height * 0.74, r: 42, color: '#a78bfa', ring: false, dx: -0.025, dy: -0.015 },
-        { x: canvas.width * 0.80, y: canvas.height * 0.16, r: 16, color: '#34d399', ring: false, dx: -0.02, dy: 0.02 }
-      ];
+    const ambient = new THREE.AmbientLight(0x93c5fd, 0.65);
+    scene.add(ambient);
 
-      ships = [
-        { x: -80, y: canvas.height * 0.26, speed: 1.05, scale: 0.85, tint: '#38bdf8' },
-        { x: canvas.width + 100, y: canvas.height * 0.66, speed: -0.9, scale: 0.72, tint: '#a78bfa' }
-      ];
+    const sunLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    sunLight.position.set(8, 10, 9);
+    scene.add(sunLight);
+
+    const rimLight = new THREE.PointLight(0x38bdf8, 4, 25);
+    rimLight.position.set(-7, -3, 5);
+    scene.add(rimLight);
+
+    // Starfield
+    const starCount = 900;
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPositions[i * 3] = (Math.random() - 0.5) * 70;
+      starPositions[i * 3 + 1] = (Math.random() - 0.5) * 50;
+      starPositions[i * 3 + 2] = -Math.random() * 55 - 4;
     }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xf8fafc, size: 0.14, transparent: true, opacity: 0.85 });
+    const starField = new THREE.Points(starGeo, starMat);
+    scene.add(starField);
 
-    function drawPlanet(p) {
-      ctx.save();
-      const grad = ctx.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.1, p.x, p.y, p.r);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.28, p.color);
-      grad.addColorStop(1, '#090d1c');
-      ctx.globalAlpha = 0.45;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      if (p.ring) {
-        ctx.strokeStyle = 'rgba(125, 211, 252, 0.34)';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, p.r * 1.7, p.r * 0.4, -0.28, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    function drawShip(s) {
-      ctx.save();
-      ctx.translate(s.x, s.y);
-      ctx.scale(s.speed < 0 ? -s.scale : s.scale, s.scale);
-      ctx.globalAlpha = 0.62;
-
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath();
-      ctx.moveTo(-22, 0);
-      ctx.lineTo(-33, -4);
-      ctx.lineTo(-28, 0);
-      ctx.lineTo(-33, 4);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#e2e8f0';
-      ctx.beginPath();
-      ctx.moveTo(22, 0);
-      ctx.lineTo(-14, -9);
-      ctx.lineTo(-20, 0);
-      ctx.lineTo(-14, 9);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = s.tint;
-      ctx.beginPath();
-      ctx.ellipse(3, 0, 7.5, 3.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function animateSpace() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      bgGrad.addColorStop(0, '#070d21');
-      bgGrad.addColorStop(0.55, '#050814');
-      bgGrad.addColorStop(1, '#04060f');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      stars.forEach(st => {
-        st.y += st.speed;
-        if (st.y > canvas.height) { st.y = 0; st.x = Math.random() * canvas.width; }
-        ctx.globalAlpha = st.alpha;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-        ctx.fill();
+    // 3D Planets
+    const planets = [];
+    function createPlanet(radius, colorHex, x, y, z, hasRing = false) {
+      const group = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        roughness: 0.65,
+        metalness: 0.15
       });
-      ctx.globalAlpha = 1;
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 36, 36), mat);
+      group.add(mesh);
+
+      if (hasRing) {
+        const ringMat = new THREE.MeshStandardMaterial({
+          color: 0xbae6fd,
+          roughness: 0.5,
+          metalness: 0.2,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.55
+        });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(radius * 1.35, radius * 2.05, 48), ringMat);
+        ring.rotation.x = Math.PI / 2.4;
+        ring.rotation.y = 0.25;
+        group.add(ring);
+      }
+
+      group.position.set(x, y, z);
+      scene.add(group);
+      planets.push({ group, mesh, rotSpeed: 0.002 + Math.random() * 0.002 });
+      return group;
+    }
+
+    createPlanet(2.4, 0x38bdf8, -7.5, 3.2, -14, true);
+    createPlanet(3.3, 0x8b5cf6, 8.5, -2.6, -18, false);
+    createPlanet(1.3, 0x10b981, 6.2, 4.4, -11, false);
+
+    // 3D Spaceships
+    const ships = [];
+    function createShip(scale, accentHex, startX, y, z, dir) {
+      const ship = new THREE.Group();
+      const hullMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.3, metalness: 0.75 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.6 });
+      const glowMat = new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 0.9 });
+
+      const body = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.1, 20), hullMat);
+      body.rotation.z = -Math.PI / 2;
+      ship.add(body);
+
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 1.9), darkMat);
+      wing.position.set(-0.25, 0, 0);
+      ship.add(wing);
+
+      const thruster = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), glowMat);
+      thruster.position.set(-1.1, 0, 0);
+      ship.add(thruster);
+
+      ship.scale.setScalar(scale);
+      ship.position.set(startX, y, z);
+      if (dir < 0) ship.rotation.y = Math.PI;
+      scene.add(ship);
+      ships.push({ ship, dir, speed: (0.024 + Math.random() * 0.012) * dir, baseY: y, phase: Math.random() * 6 });
+    }
+
+    createShip(0.75, 0x38bdf8, -11, 1.6, -6, 1);
+    createShip(0.65, 0xa78bfa, 12, -2.2, -7, -1);
+
+    // 3D Astro-Bots for Agents
+    const botMeshes = new Map();
+    const botsGroup = new THREE.Group();
+    scene.add(botsGroup);
+
+    function buildAstro3D(accentHex) {
+      const root = new THREE.Group();
+      const suitMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.15 });
+      const jointMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.65 });
+      const visorMat = new THREE.MeshStandardMaterial({ color: 0x050814, roughness: 0.15, metalness: 0.85 });
+      const eyeMat = new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 1.4 });
+
+      // Helmet
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.55, 28, 28), suitMat);
+      head.position.set(0, 1.15, 0);
+      root.add(head);
+
+      // Visor & Eyes
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.34, 0.25), visorMat);
+      visor.position.set(0, 1.16, 0.43);
+      root.add(visor);
+
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 14), eyeMat);
+      eyeL.position.set(-0.15, 1.17, 0.55);
+      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 14), eyeMat);
+      eyeR.position.set(0.15, 1.17, 0.55);
+      root.add(eyeL, eyeR);
+
+      // Antenna
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.28, 10), suitMat);
+      stem.position.set(0, 1.8, 0);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), eyeMat);
+      tip.position.set(0, 1.96, 0);
+      root.add(stem, tip);
+
+      // Torso
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.42, 12, 20), suitMat);
+      torso.position.set(0, 0.25, 0);
+      root.add(torso);
+
+      // Arms
+      const armGeo = new THREE.CapsuleGeometry(0.1, 0.42, 8, 14);
+      const armL = new THREE.Mesh(armGeo, suitMat);
+      armL.position.set(-0.56, 0.32, 0);
+      armL.rotation.z = 0.35;
+      const armR = new THREE.Mesh(armGeo, suitMat);
+      armR.position.set(0.56, 0.32, 0);
+      armR.rotation.z = -0.35;
+      root.add(armL, armR);
+
+      // Legs
+      const legGeo = new THREE.CapsuleGeometry(0.12, 0.36, 8, 14);
+      const legL = new THREE.Mesh(legGeo, jointMat);
+      legL.position.set(-0.2, -0.52, 0);
+      const legR = new THREE.Mesh(legGeo, jointMat);
+      legR.position.set(0.2, -0.52, 0);
+      root.add(legL, legR);
+
+      return { root, armL, armR };
+    }
+
+    function sync3DBots(agentList, activeId) {
+      while (botsGroup.children.length > 0) {
+        botsGroup.remove(botsGroup.children[0]);
+      }
+      botMeshes.clear();
+
+      const count = agentList.length;
+      const spacing = Math.min(2.6, 8.5 / Math.max(count, 1));
+      const startX = -((count - 1) * spacing) / 2;
+
+      agentList.forEach((bot, idx) => {
+        const rig = buildAstro3D(bot.color || '#38bdf8');
+        const x = startX + idx * spacing;
+        const y = idx % 2 === 0 ? 0.35 : -0.15;
+        rig.root.position.set(x, y, 1.5);
+        const isSel = bot.id === activeId;
+        rig.root.scale.setScalar(isSel ? 1.12 : 0.92);
+        botsGroup.add(rig.root);
+        botMeshes.set(bot.id, { ...rig, baseX: x, baseY: y, phase: idx * 1.4, activeId: isSel });
+      });
+    }
+
+    let pointerX = 0, pointerY = 0;
+    window.addEventListener('pointermove', (e) => {
+      pointerX = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerY = -(e.clientY / window.innerHeight) * 2 + 1;
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function renderLoop() {
+      const t = clock.getElapsedTime();
+      starField.rotation.y = t * 0.008;
 
       planets.forEach(p => {
-        p.x += p.dx; p.y += p.dy;
-        if (p.x < -80) p.x = canvas.width + 80;
-        if (p.x > canvas.width + 80) p.x = -80;
-        drawPlanet(p);
+        p.mesh.rotation.y += p.rotSpeed;
+        p.group.position.y += Math.sin(t * 0.6 + p.group.position.x) * 0.0015;
       });
 
       ships.forEach(s => {
-        s.x += s.speed;
-        if (s.speed > 0 && s.x > canvas.width + 90) s.x = -90;
-        if (s.speed < 0 && s.x < -90) s.x = canvas.width + 90;
-        drawShip(s);
+        s.ship.position.x += s.speed;
+        s.ship.position.y = s.baseY + Math.sin(t * 1.4 + s.phase) * 0.25;
+        if (s.dir > 0 && s.ship.position.x > 13) s.ship.position.x = -13;
+        if (s.dir < 0 && s.ship.position.x < -13) s.ship.position.x = 13;
       });
 
-      requestAnimationFrame(animateSpace);
+      botMeshes.forEach((item) => {
+        item.root.position.y = item.baseY + Math.sin(t * 2.1 + item.phase) * 0.14;
+        item.root.rotation.y = THREE.MathUtils.lerp(item.root.rotation.y, pointerX * 0.45, 0.06);
+        item.root.rotation.x = THREE.MathUtils.lerp(item.root.rotation.x, -pointerY * 0.2 + 0.08, 0.06);
+        item.armL.rotation.z = 0.35 + Math.sin(t * 3 + item.phase) * 0.18;
+        item.armR.rotation.z = -0.35 - Math.sin(t * 3 + item.phase) * 0.18;
+      });
+
+      camera.position.x = THREE.MathUtils.lerp(camera.position.x, pointerX * 0.9, 0.04);
+      camera.position.y = THREE.MathUtils.lerp(camera.position.y, 1.2 + pointerY * 0.5, 0.04);
+      camera.lookAt(0, 0.2, 0);
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(renderLoop);
     }
+    renderLoop();
 
-    window.addEventListener('resize', initSpace);
-    initSpace();
-    animateSpace();
-
-    const defaultAgents = [
+    /* --- Working Agentic Runtime, Manifest Validator & JSON-RPC Trace --- */
+    const fallbackAgents = [
       {
         id: 'coordinator',
         name: 'Coordinator Agent',
@@ -547,128 +560,126 @@
     ];
 
     const palette = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24', '#f472b6', '#2dd4bf'];
-    let agents = [...defaultAgents];
+    let agents = [...fallbackAgents];
     let selectedId = 'coordinator';
-    let jsonMode = false;
-    let lastRpcTrace = [];
+    let showJsonRpc = false;
+    let traceLog = [];
+    let rpcFrames = [];
 
-    const stage = document.getElementById('botsStage');
-    const introBots = document.getElementById('introBots');
-    const introScreen = document.getElementById('introScreen');
-    const logBox = document.getElementById('logBox');
-    const diagBox = document.getElementById('diagBox');
-    const agentSelect = document.getElementById('agentSelect');
-    const networkBadge = document.getElementById('networkBadge');
-    const complianceBadge = document.getElementById('complianceBadge');
+    const cardsEl = document.getElementById('agentCards');
+    const targetSelect = document.getElementById('targetSelect');
+    const traceConsole = document.getElementById('traceConsole');
+    const diagConsole = document.getElementById('diagConsole');
+    const fleetPill = document.getElementById('fleetPill');
+    const scorePill = document.getElementById('scorePill');
 
-    function astroBotSvg(accent, id, sizeW = 84, sizeH = 104) {
-      return `
-        <svg class="astro-float" width="${sizeW}" height="${sizeH}" viewBox="0 0 100 124" fill="none">
-          <line x1="50" y1="5" x2="50" y2="15" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round"/>
-          <circle cx="50" cy="5" r="4" fill="${accent}"/>
-          <path d="M25 31 C25 16, 75 16, 75 31" stroke="${accent}" stroke-width="1.9" stroke-linecap="round" opacity="0.72"/>
-          <circle cx="50" cy="34" r="20.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
-          <rect x="33.5" y="24.5" width="33" height="18.5" rx="9.2" fill="#070c1a" stroke="#1e293b" stroke-width="1.5"/>
-          <ellipse class="eye" data-eye="${id}" cx="43.8" cy="33.8" rx="3.1" ry="4.1" fill="${accent}"/>
-          <ellipse class="eye" data-eye="${id}" cx="56.2" cy="33.8" rx="3.1" ry="4.1" fill="${accent}"/>
-          <rect x="42.5" y="53" width="15" height="5" rx="2.5" fill="#0f172a"/>
-          <g class="arm-l">
-            <path d="M35 61 L22 71 L25 81" stroke="#ffffff" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="25" cy="83" r="4.8" fill="#0f172a" stroke="${accent}" stroke-width="1.7"/>
-          </g>
-          <g class="arm-r">
-            <path d="M65 61 L78 71 L75 81" stroke="#ffffff" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="75" cy="83" r="4.8" fill="#0f172a" stroke="${accent}" stroke-width="1.7"/>
-          </g>
-          <path d="M34.5 60 Q50 56 65.5 60 L62.5 83 Q50 86 37.5 83 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
-          <rect x="37.5" y="79" width="25" height="5" rx="2.5" fill="#0f172a"/>
-          <circle cx="50" cy="81.5" r="2.2" fill="${accent}"/>
-          <rect x="38.5" y="85" width="8.8" height="17" rx="4.4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
-          <rect x="52.7" y="85" width="8.8" height="17" rx="4.4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
-          <rect x="35.5" y="100" width="13.5" height="8.5" rx="4.2" fill="#0f172a" stroke="${accent}" stroke-width="1.6"/>
-          <rect x="51" y="100" width="13.5" height="8.5" rx="4.2" fill="#0f172a" stroke="${accent}" stroke-width="1.6"/>
-        </svg>
-      `;
+    function nowTime() {
+      return new Date().toLocaleTimeString([], { hour12: false });
     }
 
-    function renderIntroBots() {
-      introBots.innerHTML = agents.slice(0, 3).map((bot, i) => `
-        <div style="transform: ${i === 1 ? 'scale(1.08)' : 'scale(0.95)'};">
-          ${astroBotSvg(bot.color || '#38bdf8', `intro-${bot.id}`, 82, 102)}
-        </div>
-      `).join('');
+    function pushTrace(text) {
+      traceLog.push({ time: nowTime(), text });
+      renderTrace();
     }
 
-    function syncSelect() {
-      const current = agentSelect.value || 'auto';
-      agentSelect.innerHTML =
-        `<option value="auto">Auto-Route (Fleet)</option>` +
-        agents.map(a => `<option value="${a.id}">${a.name} (${a.id})</option>`).join('');
-      if ([...agentSelect.options].some(o => o.value === current)) agentSelect.value = current;
+    function renderTrace() {
+      if (showJsonRpc) {
+        traceConsole.textContent = JSON.stringify(
+          rpcFrames.length ? rpcFrames : { jsonrpc: '2.0', status: 'ready', hint: 'Click Run Task to generate live JSON-RPC calls.' },
+          null,
+          2
+        );
+        return;
+      }
+      traceConsole.innerHTML = traceLog.map(item =>
+        `<div class="log-entry"><span class="log-time">[${item.time}]</span> ${item.text}</div>`
+      ).join('');
+      traceConsole.scrollTop = traceConsole.scrollHeight;
     }
 
-    function updateInspector() {
+    function pushDiag(text) {
+      const div = document.createElement('div');
+      div.className = 'log-entry';
+      div.innerHTML = `<span class="log-time">[${nowTime()}]</span> ${text}`;
+      diagConsole.appendChild(div);
+      diagConsole.scrollTop = diagConsole.scrollHeight;
+    }
+
+    function updateDetails() {
       const bot = agents.find(a => a.id === selectedId) || agents[0];
       if (!bot) return;
-      document.getElementById('selectedBotName').textContent = `${bot.name} (${bot.id})`;
-      document.getElementById('selectedBotDesc').textContent = bot.desc;
-      document.getElementById('selectedBotEndpoint').textContent = bot.endpoint || `local://agents/${bot.id}`;
-      document.getElementById('selectedBotCaps').innerHTML = (bot.capabilities || ['general'])
-        .map(c => `<span class="cap-tag">${c}</span>`).join('');
+      document.getElementById('selName').textContent = bot.name;
+      document.getElementById('selId').textContent = `(${bot.id})`;
+      document.getElementById('selDesc').textContent = bot.desc;
+      document.getElementById('selEndpoint').textContent = bot.endpoint;
+      document.getElementById('selCaps').innerHTML = (bot.capabilities || [])
+        .map(c => `<span class="tag">${c}</span>`)
+        .join('');
     }
 
-    function renderBots() {
-      stage.innerHTML = agents.map(bot => `
-        <div class="bot-card ${bot.id === selectedId ? 'active' : ''}" data-id="${bot.id}">
-          ${astroBotSvg(bot.color || '#38bdf8', bot.id)}
-          <div class="bot-name">${bot.name}</div>
-          <div class="bot-id">${bot.id}</div>
-          <div class="bot-role">${bot.role}</div>
-          <div class="bot-status" id="status-${bot.id}">${bot.status || 'Idle'}</div>
-        </div>
-      `).join('');
+    function syncTargetSelect() {
+      const prev = targetSelect.value || 'auto';
+      targetSelect.innerHTML =
+        `<option value="auto">Auto-Route (All Agents)</option>` +
+        agents.map(a => `<option value="${a.id}">${a.name} (${a.id})</option>`).join('');
+      if ([...targetSelect.options].some(o => o.value === prev)) {
+        targetSelect.value = prev;
+      }
+    }
 
-      document.querySelectorAll('.bot-card').forEach(card => {
+    function renderAll() {
+      cardsEl.innerHTML = agents.map(bot => {
+        const isBusy = bot.status !== 'Idle';
+        return `
+          <div class="agent-card ${bot.id === selectedId ? 'selected' : ''}" data-id="${bot.id}">
+            <div class="agent-top">
+              <span class="agent-name">${bot.name}</span>
+              <span class="dot" style="background:${bot.color}"></span>
+            </div>
+            <div class="agent-id">${bot.id}</div>
+            <div class="agent-role">${bot.role}</div>
+            <span class="status-chip ${isBusy ? 'busy' : ''}">${bot.status}</span>
+          </div>
+        `;
+      }).join('');
+
+      cardsEl.querySelectorAll('.agent-card').forEach(card => {
         card.addEventListener('click', () => {
           selectedId = card.dataset.id;
-          updateInspector();
-          renderBots();
+          updateDetails();
+          renderAll();
+          sync3DBots(agents, selectedId);
           const bot = agents.find(a => a.id === selectedId);
-          addLog(`Selected <b>${bot.name}</b> [${bot.role}]`);
+          pushTrace(`Focused <b>${bot.name}</b> (${bot.endpoint})`);
         });
       });
 
-      renderIntroBots();
-      syncSelect();
-      updateInspector();
-      networkBadge.textContent = `${agents.length} Agents Online • agent-network.json`;
+      fleetPill.textContent = `${agents.length} Agents Ready`;
+      updateDetails();
+      syncTargetSelect();
+      sync3DBots(agents, selectedId);
     }
 
-    function addLog(msg) {
-      if (jsonMode) return;
-      const now = new Date().toLocaleTimeString([], { hour12: false });
-      const div = document.createElement('div');
-      div.className = 'log-line';
-      div.innerHTML = `<span class="log-time">[${now}]</span> ${msg}`;
-      logBox.appendChild(div);
-      logBox.scrollTop = logBox.scrollHeight;
+    function validateManifest() {
+      diagConsole.innerHTML = '';
+      let score = 100;
+      const uniqueIds = new Set(agents.map(a => a.id)).size === agents.length;
+      const validFields = agents.every(a => a.id && a.name && a.role && a.endpoint);
+      const validCaps = agents.every(a => Array.isArray(a.capabilities) && a.capabilities.length > 0);
+
+      if (!uniqueIds) { score -= 30; pushDiag('Warning: Duplicate agent IDs detected.'); }
+      if (!validFields) { score -= 25; pushDiag('Warning: Missing required agent metadata fields.'); }
+      if (!validCaps) { score -= 15; pushDiag('Warning: One or more agents lack capabilities.'); }
+      if (agents.length < 2) { score -= 15; pushDiag('Warning: Fleet has fewer than 2 agents.'); }
+
+      score = Math.max(0, score);
+      scorePill.textContent = `Protocol Score: ${score}%`;
+      pushDiag(`Validation finished — Score: <b style="color:var(--emerald)">${score}%</b>`);
+      pushDiag(`Agents: <b>${agents.length}</b> | Unique IDs: <b>${uniqueIds ? 'Pass' : 'Fail'}</b> | Capabilities: <b>${validCaps ? 'Pass' : 'Partial'}</b>`);
     }
 
-    function addDiag(msg) {
-      const now = new Date().toLocaleTimeString([], { hour12: false });
-      const div = document.createElement('div');
-      div.className = 'log-line';
-      div.innerHTML = `<span class="log-time">[${now}]</span> ${msg}`;
-      diagBox.appendChild(div);
-      diagBox.scrollTop = diagBox.scrollHeight;
-    }
-
-    function setBotStatus(id, text) {
-      const el = document.getElementById(`status-${id}`);
-      if (el) el.textContent = text;
-    }
-
-    async function loadManifest() {
+    async function initManifest() {
+      pushTrace('Runtime initialized. Checking <code>./agent-network.json</code>...');
       try {
         const res = await fetch('./agent-network.json', { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -676,138 +687,121 @@
         if (Array.isArray(data.agents) && data.agents.length > 0) {
           agents = data.agents.map((a, idx) => ({
             id: a.id || `agent-${idx + 1}`,
-            name: a.name || a.id || `Bot-${idx + 1}`,
+            name: a.name || a.id || `Agent ${idx + 1}`,
             role: a.role || 'Autonomous Agent',
             color: a.color || palette[idx % palette.length],
             endpoint: a.endpoint || `local://agents/${a.id || idx + 1}`,
-            capabilities: Array.isArray(a.capabilities) && a.capabilities.length ? a.capabilities : ['open-agent'],
-            desc: a.description || a.role || 'Registered open agentic web node.',
+            capabilities: Array.isArray(a.capabilities) && a.capabilities.length ? a.capabilities : ['general'],
+            desc: a.description || a.role || 'Registered network agent.',
             status: 'Idle'
           }));
           selectedId = agents[0].id;
-          addLog(`Loaded live ./agent-network.json (${agents.length} agents).`);
+          pushTrace(`Loaded <code>./agent-network.json</code> with <b>${agents.length}</b> agents.`);
+        } else {
+          pushTrace('Manifest found with no agent array; using built-in fleet.');
         }
       } catch {
-        addLog(`Using built-in fleet profile (syncs automatically with ./agent-network.json).`);
+        pushTrace('No external manifest reachable yet; running with built-in 3-agent fleet.');
       }
-      renderBots();
+      renderAll();
       validateManifest();
     }
 
-    function validateManifest() {
-      diagBox.innerHTML = '';
-      let score = 100;
-      const hasIds = agents.every(a => Boolean(a.id && a.name && a.role));
-      if (!hasIds) score -= 25;
-      if (agents.length < 2) score -= 20;
-      const hasCaps = agents.every(a => Array.isArray(a.capabilities) && a.capabilities.length > 0);
-      if (!hasCaps) score -= 15;
-
-      complianceBadge.textContent = `Protocol Score: ${score}%`;
-      addDiag(`Manifest check complete — Score: <b style="color:var(--emerald)">${score}%</b>`);
-      addDiag(`Agents verified: <b>${agents.length}</b> | Unique IDs: <b>${new Set(agents.map(a => a.id)).size === agents.length ? 'Yes' : 'Duplicate found'}</b>`);
-      addDiag(`Capabilities coverage: <b>${hasCaps ? 'Complete' : 'Partial'}</b>`);
-    }
-
-    document.addEventListener('mousemove', (e) => {
-      document.querySelectorAll('.eye').forEach(eye => {
-        const rect = eye.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const dx = Math.max(-3, Math.min(3, (e.clientX - cx) / 45));
-        const dy = Math.max(-3, Math.min(3, (e.clientY - cy) / 45));
-        eye.style.transform = `translate(${dx}px, ${dy}px)`;
-      });
-    });
-
-    document.getElementById('launchBtn').addEventListener('click', () => {
-      introScreen.classList.add('hidden');
-      addLog(`<span style="color:var(--emerald);">Runtime ready. Select an agent or click Run Task.</span>`);
-    });
-
-    document.getElementById('openIntroBtn').addEventListener('click', () => {
-      introScreen.classList.remove('hidden');
-    });
-
-    document.getElementById('runBtn').addEventListener('click', () => {
-      const task = document.getElementById('taskInput').value.trim() || 'Run agent workflow';
-      const target = agentSelect.value;
-      const queue = target === 'auto' ? agents : agents.filter(a => a.id === target);
+    document.getElementById('runTaskBtn').addEventListener('click', () => {
+      const task = document.getElementById('taskInput').value.trim() || 'Discover web agents and summarize capabilities';
+      const target = targetSelect.value;
+      const queue = target === 'auto' ? [...agents] : agents.filter(a => a.id === target);
       if (!queue.length) return;
 
-      lastRpcTrace = queue.map((bot, idx) => ({
+      rpcFrames = queue.map((bot, idx) => ({
         jsonrpc: '2.0',
         id: idx + 1,
         method: 'agent.execute',
-        params: { agentId: bot.id, endpoint: bot.endpoint, task }
+        params: {
+          agentId: bot.id,
+          endpoint: bot.endpoint,
+          capabilities: bot.capabilities,
+          task
+        }
       }));
 
-      if (jsonMode) logBox.textContent = JSON.stringify(lastRpcTrace, null, 2);
+      if (showJsonRpc) renderTrace();
 
       queue.forEach((bot, idx) => {
         setTimeout(() => {
-          setBotStatus(bot.id, 'Active...');
-          addLog(`<b>${bot.name}</b> (${bot.id}) executing: "${task}"`);
+          bot.status = 'Running';
+          selectedId = bot.id;
+          renderAll();
+          pushTrace(`<b>${bot.name}</b> (${bot.id}) started: "${task}"`);
         }, idx * 450);
 
         setTimeout(() => {
-          setBotStatus(bot.id, 'Ready');
+          bot.status = 'Idle';
+          renderAll();
+          pushTrace(`<b>${bot.name}</b> completed [${bot.capabilities[0] || 'task'}].`);
           if (idx === queue.length - 1) {
-            addLog(`<span style="color:var(--emerald);">Workflow completed across ${queue.length} agent(s).</span>`);
+            pushTrace(`<span style="color:var(--emerald)">Execution finished across ${queue.length} agent(s).</span>`);
           }
-        }, idx * 450 + 380);
+        }, idx * 450 + 360);
       });
     });
 
-    document.getElementById('toggleJsonBtn').addEventListener('click', (e) => {
-      jsonMode = !jsonMode;
-      e.target.textContent = jsonMode ? 'Show Trace Log' : 'Show JSON-RPC';
-      if (jsonMode) {
-        logBox.textContent = lastRpcTrace.length
-          ? JSON.stringify(lastRpcTrace, null, 2)
-          : JSON.stringify({ jsonrpc: '2.0', info: 'Run a task to inspect JSON-RPC frames' }, null, 2);
-      } else {
-        logBox.innerHTML = `<div class="log-line"><span class="log-time">[TRACE]</span> Switched back to live routing log.</div>`;
+    document.getElementById('toggleFormatBtn').addEventListener('click', (e) => {
+      showJsonRpc = !showJsonRpc;
+      e.target.textContent = showJsonRpc ? 'Activity Log' : 'JSON-RPC View';
+      renderTrace();
+    });
+
+    document.getElementById('copyTraceBtn').addEventListener('click', async () => {
+      const text = traceConsole.textContent || '';
+      try {
+        await navigator.clipboard.writeText(text);
+        pushDiag('Copied current console output to clipboard.');
+      } catch {
+        pushDiag('Clipboard access blocked by browser permissions.');
       }
     });
 
     document.getElementById('addAgentBtn').addEventListener('click', () => {
-      const rawId = document.getElementById('newAgentId').value.trim().toLowerCase().replace(/\s+/g, '-');
-      const name = document.getElementById('newAgentName').value.trim();
-      const role = document.getElementById('newAgentRole').value.trim();
-      const capsRaw = document.getElementById('newAgentCaps').value.trim();
+      const rawId = document.getElementById('inId').value.trim().toLowerCase().replace(/\s+/g, '-');
+      const name = document.getElementById('inName').value.trim();
+      const role = document.getElementById('inRole').value.trim();
+      const capsRaw = document.getElementById('inCaps').value.trim();
 
       if (!rawId || !name || !role) {
-        addDiag(`<span style="color:var(--amber)">Please enter Agent ID, Bot Name, and Role.</span>`);
+        pushDiag('<span style="color:var(--amber)">Please fill in Agent ID, Agent Name, and Role.</span>');
         return;
       }
 
       const color = palette[agents.length % palette.length];
-      const capabilities = capsRaw ? capsRaw.split(',').map(s => s.trim()).filter(Boolean) : ['custom-task'];
+      const capabilities = capsRaw ? capsRaw.split(',').map(s => s.trim()).filter(Boolean) : ['custom-capability'];
 
       agents.push({
-        id: rawId, name, role, color,
+        id: rawId,
+        name,
+        role,
+        color,
         endpoint: `local://agents/${rawId}`,
         capabilities,
-        desc: `${role} deployed dynamically into the fleet.`,
+        desc: `${role} registered dynamically in the browser hub.`,
         status: 'Idle'
       });
 
       selectedId = rawId;
-      document.getElementById('newAgentId').value = '';
-      document.getElementById('newAgentName').value = '';
-      document.getElementById('newAgentRole').value = '';
-      document.getElementById('newAgentCaps').value = '';
+      document.getElementById('inId').value = '';
+      document.getElementById('inName').value = '';
+      document.getElementById('inRole').value = '';
+      document.getElementById('inCaps').value = '';
 
-      renderBots();
+      renderAll();
       validateManifest();
-      addLog(`Deployed new bot <b>${name}</b> (${rawId}) to the fleet.`);
+      pushTrace(`Registered new agent <b>${name}</b> (<code>${rawId}</code>) and spawned 3D bot.`);
     });
 
     document.getElementById('validateBtn').addEventListener('click', validateManifest);
 
-    renderBots();
-    loadManifest();
+    renderAll();
+    initManifest();
   </script>
 </body>
 </html>
