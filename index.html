@@ -227,7 +227,7 @@
           <h2>Active Agent Fleet</h2>
           <button type="button" class="secondary" id="validateBtn">Validate Manifest</button>
         </div>
-        <p class="desc">Click any agent card to focus its 3D bot peeking from the screen edges and inspect its capabilities.</p>
+        <p class="desc">Click any agent card to focus its 3D bot and inspect its capabilities.</p>
 
         <div class="agent-cards" id="agentCards"></div>
 
@@ -292,7 +292,6 @@
   <script type="module">
     import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
 
-    /* --- Full-Viewport 3D Scene (Space + Side-Peeking 3D Astro-Bots) --- */
     const canvas = document.getElementById('scene3d');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -393,10 +392,12 @@
     createShip(0.7, 0x38bdf8, -11, 2.5, -8, 1);
     createShip(0.62, 0xa78bfa, 12, -2.8, -9, -1);
 
-    // Side-Peeking 3D Astro-Bots
-    const sideBotsGroup = new THREE.Group();
-    scene.add(sideBotsGroup);
-    let sideBotRigs = [];
+    /* --- Periodic Peek-In / Peek-Out 3D Astro-Bots from Screen Edges --- */
+    const peekGroup = new THREE.Group();
+    scene.add(peekGroup);
+    let peekBots = [];
+    let activePeekerIndex = 0;
+    let lastSwitchTime = 0;
 
     function buildBot3D(colorHex) {
       const root = new THREE.Group();
@@ -452,39 +453,40 @@
       return { root, armL, armR };
     }
 
-    function syncSideBots(agentList, activeId) {
-      while (sideBotsGroup.children.length > 0) {
-        sideBotsGroup.remove(sideBotsGroup.children[0]);
+    function syncPeekBots(agentList, activeId) {
+      while (peekGroup.children.length > 0) {
+        peekGroup.remove(peekGroup.children[0]);
       }
-      sideBotRigs = [];
+      peekBots = [];
 
-      const visibleBots = agentList.slice(0, 4);
-      const ySlots = [2.1, -2.0, 0.2, -0.8];
+      const list = agentList.slice(0, 4);
+      const ySlots = [1.8, -1.8, 0.3, -0.6];
 
-      visibleBots.forEach((bot, idx) => {
+      list.forEach((bot, idx) => {
         const rig = buildBot3D(bot.color || '#38bdf8');
         const isLeft = idx % 2 === 0;
-        const isSelected = bot.id === activeId;
-        // Rest slightly inside the side edges so they gently peek into view
-        const restX = isLeft ? (isSelected ? -5.3 : -6.1) : (isSelected ? 5.3 : 6.1);
-        const startX = isLeft ? -11.5 : 11.5;
+        const hiddenX = isLeft ? -11.8 : 11.8;
+        const peekX = isLeft ? -5.35 : 5.35;
         const baseY = ySlots[idx % ySlots.length];
 
-        rig.root.position.set(startX, baseY, 1.5);
-        rig.root.scale.setScalar(isSelected ? 1.05 : 0.88);
+        rig.root.position.set(hiddenX, baseY, 1.5);
+        rig.root.scale.setScalar(bot.id === activeId ? 1.06 : 0.92);
         rig.root.rotation.y = isLeft ? 0.55 : -0.55;
-        sideBotsGroup.add(rig.root);
+        peekGroup.add(rig.root);
 
-        sideBotRigs.push({
+        peekBots.push({
           id: bot.id,
           ...rig,
-          restX,
+          hiddenX,
+          peekX,
           baseY,
           isLeft,
-          isSelected,
-          phase: idx * 1.5
+          phase: idx * 1.4
         });
       });
+
+      const foundIdx = peekBots.findIndex(b => b.id === activeId);
+      if (foundIdx >= 0) activePeekerIndex = foundIdx;
     }
 
     let aimX = 0, aimY = 0;
@@ -516,18 +518,29 @@
         if (s.dir < 0 && s.ship.position.x < -13) s.ship.position.x = 13;
       });
 
-      sideBotRigs.forEach(b => {
-        // Gentle side-peeking sway + entrance glide
-        const peekOffset = Math.sin(t * 1.35 + b.phase) * 0.35;
-        const targetX = b.restX + (b.isLeft ? peekOffset : -peekOffset);
-        b.root.position.x = THREE.MathUtils.lerp(b.root.position.x, targetX, 0.045);
-        b.root.position.y = b.baseY + Math.sin(t * 2.0 + b.phase) * 0.16;
+      // Cycle which bot peeks in every ~4.5s, then slides back out
+      if (peekBots.length > 0 && t - lastSwitchTime > 4.5) {
+        activePeekerIndex = (activePeekerIndex + 1) % peekBots.length;
+        lastSwitchTime = t;
+      }
+
+      const cyclePos = (t % 4.5) / 4.5; // 0..1 within current window
+      const isPeekingNow = cyclePos > 0.12 && cyclePos < 0.78;
+
+      peekBots.forEach((b, idx) => {
+        const shouldShow = idx === activePeekerIndex && isPeekingNow;
+        const targetX = shouldShow ? b.peekX : b.hiddenX;
+        b.root.position.x = THREE.MathUtils.lerp(b.root.position.x, targetX, shouldShow ? 0.055 : 0.04);
+        b.root.position.y = b.baseY + Math.sin(t * 2.2 + b.phase) * 0.14;
 
         const baseYaw = b.isLeft ? 0.55 : -0.55;
-        b.root.rotation.y = THREE.MathUtils.lerp(b.root.rotation.y, baseYaw + aimX * 0.35, 0.06);
-        b.root.rotation.x = THREE.MathUtils.lerp(b.root.rotation.x, -aimY * 0.2 + 0.06, 0.06);
-        b.armL.rotation.z = 0.42 + Math.sin(t * 3.0 + b.phase) * 0.18;
-        b.armR.rotation.z = -0.42 - Math.sin(t * 3.0 + b.phase) * 0.18;
+        b.root.rotation.y = THREE.MathUtils.lerp(b.root.rotation.y, baseYaw + aimX * 0.35, 0.07);
+        b.root.rotation.x = THREE.MathUtils.lerp(b.root.rotation.x, -aimY * 0.2 + 0.06, 0.07);
+
+        // Curious wave while peeking
+        const wave = shouldShow ? Math.sin(t * 6.5) * 0.35 : Math.sin(t * 2.5 + b.phase) * 0.12;
+        b.armL.rotation.z = 0.42 + wave;
+        b.armR.rotation.z = -0.42 - wave * 0.5;
       });
 
       renderer.render(scene, camera);
@@ -658,7 +671,7 @@
           selectedId = card.dataset.id;
           updateDetails();
           renderAll();
-          syncSideBots(agents, selectedId);
+          syncPeekBots(agents, selectedId);
           const bot = agents.find(a => a.id === selectedId);
           pushTrace(`Focused <b>${bot.name}</b> (${bot.endpoint})`);
         });
@@ -667,7 +680,7 @@
       fleetPill.textContent = `${agents.length} Agents Ready`;
       updateDetails();
       syncTargetSelect();
-      syncSideBots(agents, selectedId);
+      syncPeekBots(agents, selectedId);
     }
 
     function validateManifest() {
