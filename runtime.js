@@ -1,116 +1,163 @@
-class OpenAgentRuntime {
-  constructor(manifestUrl = "./agent-network.json") {
+ export class OpenAgentRuntime {
+  constructor(manifestUrl = './agent-network.json') {
     this.manifestUrl = manifestUrl;
-    this.manifest = null;
-    this.apiKey = "";
-    this.model = "gemini-2.5-flash";
+    this.agents = [];
+    this.rpcHistory = [];
+    this.llmConfig = { provider: 'local', endpoint: '', model: '', apiKey: '' };
   }
 
-  async loadManifest(url = this.manifestUrl) {
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Failed to load manifest from ${url} (${response.status})`);
-    }
-    const data = await response.json();
-    if (!data.agents || !Array.isArray(data.agents)) {
-      throw new Error("Invalid manifest format: missing 'agents' array.");
-    }
-    if (url === this.manifestUrl) {
-      this.manifest = data;
-    }
-    return data;
+  getPalette() {
+    return ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24', '#f472b6', '#2dd4bf'];
   }
 
-  configureLLM({ apiKey = "", model = "gemini-2.5-flash" } = {}) {
-    this.apiKey = apiKey.trim();
-    this.model = model.trim() || "gemini-2.5-flash";
-  }
-
-  routeTask(input) {
-    const text = input.toLowerCase();
-    if (text.startsWith("http://") || text.startsWith("https://") || text.includes("discover") || text.includes("manifest") || text.includes("network")) {
-      return "discovery";
-    }
-    if (text.includes("summarize") || text.includes("explain") || text.includes("write") || text.includes("help") || text.includes("analyze")) {
-      return "assistant";
-    }
-    return "coordinator";
-  }
-
-  async callOptionalLLM(prompt) {
-    if (!this.apiKey) return null;
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${encodeURIComponent(this.apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }]
-      })
-    });
-    if (!res.ok) {
-      throw new Error(`LLM API returned status ${res.status}. Check your API key.`);
-    }
-    const data = await res.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response text returned.";
-  }
-
-  async run(agentId, input) {
-    if (!this.manifest) {
-      await this.loadManifest();
-    }
-
-    const cleanInput = (input || "").trim();
-    if (!cleanInput) {
-      throw new Error("Please enter a task or URL.");
-    }
-
-    const targetId = agentId === "auto" ? this.routeTask(cleanInput) : agentId;
-
-    if (targetId === "discovery") {
-      if (cleanInput.startsWith("http://") || cleanInput.startsWith("https://")) {
-        const external = await this.loadManifest(cleanInput);
-        return {
-          agent: "discovery",
-          mode: "external_discovery",
-          output: `Discovered "${external.network_name || "Unnamed Network"}" with ${external.agents.length} agent(s): ${external.agents.map(a => a.name).join(", ")}.`,
-          raw: external
-        };
+  getFallbackAgents() {
+    return [
+      {
+        id: 'coordinator',
+        name: 'Coordinator Agent',
+        role: 'Routes incoming user or agent requests to the most suitable specialist agent.',
+        color: '#38bdf8',
+        endpoint: 'local://agents/coordinator',
+        capabilities: ['intent-routing', 'task-planning', 'aggregation'],
+        desc: 'Routes incoming user or agent requests to the most suitable specialist agent.',
+        status: 'Idle'
+      },
+      {
+        id: 'discovery',
+        name: 'Discovery Agent',
+        role: 'Inspects this network manifest or external agentic website URLs and summarizes available capabilities.',
+        color: '#a78bfa',
+        endpoint: 'local://agents/discovery',
+        capabilities: ['manifest-scan', 'capability-match', 'directory-sync'],
+        desc: 'Inspects this network manifest or external agentic website URLs and summarizes available capabilities.',
+        status: 'Idle'
+      },
+      {
+        id: 'assistant',
+        name: 'Task Assistant Agent',
+        role: 'Executes general reasoning, summarization, and text transformation tasks locally or via an optional user-provided LLM key.',
+        color: '#34d399',
+        endpoint: 'local://agents/assistant',
+        capabilities: ['synthesis', 'formatting', 'user-summary'],
+        desc: 'Executes general reasoning, summarization, and text transformation tasks locally or via an optional user-provided LLM key.',
+        status: 'Idle'
       }
-      return {
-        agent: "discovery",
-        mode: "local_manifest",
-        output: `Local Network "${this.manifest.network_name}" (v${this.manifest.spec_version}) exposes ${this.manifest.agents.length} agent(s): ${this.manifest.agents.map(a => `${a.name} (${a.id})`).join(", ")}.`,
-        raw: this.manifest
-      };
-    }
+    ];
+  }
 
-    if (targetId === "assistant") {
-      if (this.apiKey) {
-        const llmText = await this.callOptionalLLM(cleanInput);
-        return {
-          agent: "assistant",
-          mode: "llm_connected",
-          output: llmText
-        };
+  async loadManifest() {
+    const palette = this.getPalette();
+    try {
+      const res = await fetch(this.manifestUrl, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const networkCaps = Array.isArray(data.capabilities) ? data.capabilities : ['general'];
+
+      if (Array.isArray(data.agents) && data.agents.length > 0) {
+        this.agents = data.agents.map((a, idx) => ({
+          id: a.id || `agent-${idx + 1}`,
+          name: a.name || a.id || `Agent ${idx + 1}`,
+          role: a.role || 'Autonomous Agent',
+          color: a.color || palette[idx % palette.length],
+          endpoint: a.endpoint || `local://agents/${a.id || idx + 1}`,
+          capabilities: Array.isArray(a.capabilities) && a.capabilities.length ? a.capabilities : networkCaps,
+          desc: a.description || a.role || 'Registered network agent.',
+          inputSchema: a.input_schema || null,
+          outputSchema: a.output_schema || null,
+          status: 'Idle'
+        }));
+        return { source: 'manifest', count: this.agents.length, data };
       }
-      return {
-        agent: "assistant",
-        mode: "client_side",
-        output: `[Client-Side Mode] Task received: "${cleanInput}"\nWords: ${cleanInput.split(/\s+/).length} | Characters: ${cleanInput.length}\nTip: Add a free Gemini API key in the optional LLM panel above to enable live AI generation.`
-      };
+      throw new Error('Manifest missing agents array');
+    } catch (err) {
+      this.agents = this.getFallbackAgents();
+      return { source: 'fallback', count: this.agents.length, error: err.message };
     }
+  }
 
-    const suggested = this.routeTask(cleanInput);
-    const llmCoordinator = this.apiKey
-      ? await this.callOptionalLLM(`You are a Coordinator Agent in OpenAgent Web Hub. Briefly answer or route this user task: ${cleanInput}`)
-      : null;
+  validate() {
+    let score = 100;
+    const warnings = [];
+    const uniqueIds = new Set(this.agents.map(a => a.id)).size === this.agents.length;
+    const validFields = this.agents.every(a => a.id && a.name && a.role && a.endpoint);
+    const validCaps = this.agents.every(a => Array.isArray(a.capabilities) && a.capabilities.length > 0);
+
+    if (!uniqueIds) { score -= 30; warnings.push('Duplicate agent IDs detected.'); }
+    if (!validFields) { score -= 25; warnings.push('Missing required agent metadata fields.'); }
+    if (!validCaps) { score -= 15; warnings.push('One or more agents lack capabilities.'); }
+    if (this.agents.length < 2) { score -= 15; warnings.push('Fleet has fewer than 2 agents.'); }
 
     return {
-      agent: "coordinator",
-      mode: llmCoordinator ? "llm_connected" : "client_side",
-      output: llmCoordinator || `Routed task "${cleanInput}" through OpenAgent Web Hub. Best specialist agent: "${suggested}". Select it directly or paste a manifest URL to inspect an external agentic site.`
+      score: Math.max(0, score),
+      totalAgents: this.agents.length,
+      uniqueIds,
+      validFields,
+      validCaps,
+      warnings
+    };
+  }
+
+  setLLMConfig({ provider, endpoint, model, apiKey }) {
+    this.llmConfig = {
+      provider: provider || 'local',
+      endpoint: (endpoint || '').trim(),
+      model: (model || '').trim(),
+      apiKey: (apiKey || '').trim()
+    };
+    return this.llmConfig;
+  }
+
+  registerAgent({ id, name, role, capabilities }) {
+    const palette = this.getPalette();
+    const cleanId = id.trim().toLowerCase().replace(/\s+/g, '-');
+    const caps = Array.isArray(capabilities)
+      ? capabilities
+      : String(capabilities || '').split(',').map(s => s.trim()).filter(Boolean);
+
+    const newAgent = {
+      id: cleanId,
+      name: name.trim(),
+      role: role.trim(),
+      color: palette[this.agents.length % palette.length],
+      endpoint: `local://agents/${cleanId}`,
+      capabilities: caps.length ? caps : ['custom-capability'],
+      desc: `${role.trim()} registered dynamically in the browser hub.`,
+      status: 'Idle'
+    };
+    this.agents.push(newAgent);
+    return newAgent;
+  }
+
+  createRpcFrames(targetId, task) {
+    const queue = targetId === 'auto' ? [...this.agents] : this.agents.filter(a => a.id === targetId);
+    const frames = queue.map((bot, idx) => ({
+      jsonrpc: '2.0',
+      id: idx + 1,
+      method: 'agent.execute',
+      params: {
+        agentId: bot.id,
+        endpoint: bot.endpoint,
+        capabilities: bot.capabilities,
+        task,
+        llmProvider: this.llmConfig.provider,
+        ...(this.llmConfig.model ? { model: this.llmConfig.model } : {})
+      }
+    }));
+    this.rpcHistory = frames;
+    return { queue, frames };
+  }
+
+  async discoverExternal(url) {
+    const cleanUrl = (url || '').trim();
+    if (!cleanUrl) throw new Error('Enter a valid manifest URL.');
+    const res = await fetch(cleanUrl, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    return {
+      url: cleanUrl,
+      name: data.network_name || data.name || 'External Agentic Site',
+      agentCount: Array.isArray(data.agents) ? data.agents.length : 0,
+      agents: Array.isArray(data.agents) ? data.agents : []
     };
   }
 }
-
-window.OpenAgentRuntime = OpenAgentRuntime;
