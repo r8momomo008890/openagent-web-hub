@@ -6,11 +6,13 @@
   <title>OpenAgent Web Hub — 3D Agentic Runtime</title>
   <style>
     :root {
-      --bg: #040711;
-      --panel: rgba(11, 18, 36, 0.78);
-      --border: rgba(125, 211, 252, 0.24);
+      --bg: #02050c;
+      --panel: rgba(8, 15, 32, 0.28);
+      --card: rgba(6, 12, 26, 0.24);
+      --console-bg: rgba(3, 7, 16, 0.36);
+      --border: rgba(125, 211, 252, 0.26);
       --text: #f8fafc;
-      --muted: #94a3b8;
+      --muted: #cbd5e1;
       --cyan: #38bdf8;
       --violet: #a78bfa;
       --emerald: #34d399;
@@ -19,7 +21,9 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      background: radial-gradient(circle at 20% 15%, rgba(14, 165, 233, 0.08), transparent 45%),
+                  radial-gradient(circle at 82% 75%, rgba(139, 92, 246, 0.09), transparent 50%),
+                  var(--bg);
       color: var(--text);
       min-height: 100vh;
       padding: 20px;
@@ -58,11 +62,13 @@
       border-radius: 18px;
       background: var(--panel);
       border: 1px solid var(--border);
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
       margin-bottom: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
     }
-    .brand-title { font-size: 1.4rem; font-weight: 800; letter-spacing: 0.2px; }
-    .brand-sub { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+    .brand-title { font-size: 1.4rem; font-weight: 800; letter-spacing: 0.2px; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+    .brand-sub { font-size: 0.85rem; color: var(--muted); margin-top: 2px; text-shadow: 0 1px 8px rgba(0,0,0,0.85); }
     .pills { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .pill {
       padding: 6px 12px;
@@ -71,12 +77,13 @@
       font-weight: 700;
       background: rgba(56, 189, 248, 0.14);
       color: var(--cyan);
-      border: 1px solid rgba(56, 189, 248, 0.34);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      backdrop-filter: blur(4px);
     }
     .pill.ok {
       background: rgba(52, 211, 153, 0.14);
       color: var(--emerald);
-      border-color: rgba(52, 211, 153, 0.34);
+      border-color: rgba(52, 211, 153, 0.36);
     }
     .layout {
       display: grid;
@@ -89,7 +96,9 @@
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 18px 20px;
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
     }
     .panel-head {
       display: flex;
@@ -99,25 +108,26 @@
       flex-wrap: wrap;
       margin-bottom: 6px;
     }
-    .panel-head h2 { font-size: 1.1rem; font-weight: 700; }
-    .desc { font-size: 0.84rem; color: var(--muted); margin-bottom: 14px; }
+    .panel-head h2 { font-size: 1.1rem; font-weight: 700; text-shadow: 0 2px 8px rgba(0,0,0,0.85); }
+    .desc { font-size: 0.84rem; color: var(--muted); margin-bottom: 14px; text-shadow: 0 1px 6px rgba(0,0,0,0.85); }
     .agent-cards {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 12px;
     }
     .agent-card {
-      background: rgba(6, 11, 24, 0.82);
-      border: 1px solid var(--border);
+      background: var(--card);
+      border: 1px solid rgba(148, 163, 184, 0.28);
       border-radius: 14px;
       padding: 14px;
       cursor: pointer;
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      backdrop-filter: blur(4px);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
     }
-    .agent-card:hover { transform: translateY(-3px); border-color: var(--cyan); }
-    .agent-card.selected { border-color: var(--emerald); box-shadow: 0 0 22px rgba(52, 211, 153, 0.18); }
+    .agent-card:hover { transform: translateY(-3px); border-color: var(--cyan); background: rgba(12, 24, 48, 0.36); }
+    .agent-card.selected { border-color: var(--emerald); box-shadow: 0 0 22px rgba(52, 211, 153, 0.2); background: rgba(10, 32, 42, 0.34); }
     .agent-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 10px currentColor; }
     .agent-name { font-weight: 700; font-size: 0.95rem; }
     .agent-id { font-family: monospace; font-size: 0.74rem; color: var(--cyan); margin-top: 4px; }
     .agent-role { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
@@ -128,18 +138,19 @@
       font-weight: 700;
       padding: 3px 9px;
       border-radius: 999px;
-      background: rgba(52, 211, 153, 0.14);
+      background: rgba(52, 211, 153, 0.16);
       color: var(--emerald);
     }
-    .status-chip.busy { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+    .status-chip.busy { background: rgba(251, 191, 36, 0.2); color: var(--amber); }
     .detail-box {
       margin-top: 14px;
       padding: 13px 14px;
       border-radius: 14px;
-      background: rgba(5, 9, 19, 0.88);
-      border: 1px solid var(--border);
+      background: var(--console-bg);
+      border: 1px solid rgba(125, 211, 252, 0.22);
       font-size: 0.85rem;
       line-height: 1.5;
+      backdrop-filter: blur(4px);
     }
     .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .tag {
@@ -147,22 +158,23 @@
       font-size: 0.73rem;
       padding: 3px 8px;
       border-radius: 6px;
-      background: rgba(167, 139, 250, 0.15);
-      color: #e9d5ff;
-      border: 1px solid rgba(167, 139, 250, 0.3);
+      background: rgba(167, 139, 250, 0.18);
+      color: #f3e8ff;
+      border: 1px solid rgba(167, 139, 250, 0.35);
     }
     .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     input, select, button {
       border-radius: 10px;
-      border: 1px solid var(--border);
+      border: 1px solid rgba(125, 211, 252, 0.28);
       font-size: 0.88rem;
       padding: 10px 12px;
     }
     input, select {
       flex: 1;
       min-width: 150px;
-      background: rgba(5, 9, 19, 0.92);
+      background: rgba(4, 10, 22, 0.48);
       color: var(--text);
+      backdrop-filter: blur(4px);
     }
     button.primary {
       background: linear-gradient(135deg, var(--cyan), var(--violet));
@@ -173,15 +185,16 @@
     }
     button.primary:hover { filter: brightness(1.08); }
     button.secondary {
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(10, 19, 38, 0.42);
       color: var(--text);
       font-weight: 600;
       cursor: pointer;
+      backdrop-filter: blur(4px);
     }
     button.secondary:hover { border-color: var(--cyan); }
     .console {
-      background: rgba(3, 6, 14, 0.94);
-      border: 1px solid var(--border);
+      background: var(--console-bg);
+      border: 1px solid rgba(125, 211, 252, 0.22);
       border-radius: 12px;
       padding: 13px;
       font-family: monospace;
@@ -192,8 +205,9 @@
       line-height: 1.55;
       white-space: pre-wrap;
       word-break: break-word;
+      backdrop-filter: blur(4px);
     }
-    .log-entry { margin-bottom: 6px; color: #cbd5e1; }
+    .log-entry { margin-bottom: 6px; color: #e2e8f0; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
     .log-time { color: var(--cyan); }
     .lower {
       display: grid;
@@ -203,7 +217,7 @@
     }
     @media (max-width: 940px) { .lower { grid-template-columns: 1fr; } }
     .stack { display: grid; gap: 10px; }
-    .note { font-size: 0.76rem; color: var(--muted); }
+    .note { font-size: 0.76rem; color: var(--muted); text-shadow: 0 1px 5px rgba(0,0,0,0.9); }
   </style>
 </head>
 <body>
@@ -312,87 +326,180 @@
     import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
     import { OpenAgentRuntime } from './runtime.js';
 
-    /* --- 1. Background 3D Space Scene --- */
+    /* --- 1. Realistic 3D Space Scene (Nebula, Multi-Layer Stars, Planets & Detailed Ships) --- */
     const bgCanvas = document.getElementById('spaceCanvas');
     const bgRenderer = new THREE.WebGLRenderer({ canvas: bgCanvas, antialias: true, alpha: true });
     bgRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     bgRenderer.setSize(window.innerWidth, window.innerHeight);
+    bgRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    bgRenderer.toneMappingExposure = 1.18;
 
     const bgScene = new THREE.Scene();
-    const bgCamera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+    const bgCamera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 220);
     bgCamera.position.set(0, 0, 11);
 
-    bgScene.add(new THREE.AmbientLight(0xdbeafe, 0.85));
-    const bgSun = new THREE.DirectionalLight(0xffffff, 2.2);
-    bgSun.position.set(7, 9, 10);
+    bgScene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.75));
+    const bgSun = new THREE.DirectionalLight(0xfffbeb, 2.8);
+    bgSun.position.set(12, 10, 14);
     bgScene.add(bgSun);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.2);
+    rimLight.position.set(-14, -6, 6);
+    bgScene.add(rimLight);
 
-    const starCount = 850;
-    const starPositions = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount; i++) {
-      starPositions[i * 3] = (Math.random() - 0.5) * 70;
-      starPositions[i * 3 + 1] = (Math.random() - 0.5) * 50;
-      starPositions[i * 3 + 2] = -Math.random() * 55 - 4;
+    // Soft procedural nebula sprite texture
+    function makeNebulaTexture(innerColor, outerColor) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 128);
+      g.addColorStop(0, innerColor);
+      g.addColorStop(0.55, outerColor);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      return new THREE.CanvasTexture(c);
     }
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-    const starField = new THREE.Points(
-      starGeo,
-      new THREE.PointsMaterial({ color: 0xf8fafc, size: 0.14, transparent: true, opacity: 0.85 })
-    );
-    bgScene.add(starField);
+
+    const nebula1 = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeNebulaTexture('rgba(56,189,248,0.22)', 'rgba(30,64,175,0.06)'),
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    nebula1.scale.set(28, 18, 1);
+    nebula1.position.set(-7, 3.5, -24);
+    bgScene.add(nebula1);
+
+    const nebula2 = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeNebulaTexture('rgba(167,139,250,0.2)', 'rgba(88,28,135,0.06)'),
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    nebula2.scale.set(30, 20, 1);
+    nebula2.position.set(8.5, -3.5, -26);
+    bgScene.add(nebula2);
+
+    // Two star layers for depth
+    function makeStarLayer(count, size, opacity, spreadZ) {
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const palette = [new THREE.Color(0xffffff), new THREE.Color(0xbae6fd), new THREE.Color(0xfde68a), new THREE.Color(0xddd6fe)];
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = (Math.random() - 0.5) * 90;
+        pos[i * 3 + 1] = (Math.random() - 0.5) * 60;
+        pos[i * 3 + 2] = -Math.random() * spreadZ - 4;
+        const c = palette[i % palette.length];
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      return new THREE.Points(geo, new THREE.PointsMaterial({
+        size, vertexColors: true, transparent: true, opacity, depthWrite: false
+      }));
+    }
+    const farStars = makeStarLayer(1400, 0.13, 0.78, 75);
+    const nearStars = makeStarLayer(320, 0.24, 0.95, 28);
+    bgScene.add(farStars, nearStars);
 
     const planets = [];
     function createPlanet(radius, colorHex, x, y, z, hasRing = false) {
       const group = new THREE.Group();
       const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(radius, 32, 32),
-        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.6, metalness: 0.15 })
+        new THREE.SphereGeometry(radius, 48, 48),
+        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.72, metalness: 0.12 })
       );
       group.add(mesh);
+      const atmo = new THREE.Mesh(
+        new THREE.SphereGeometry(radius * 1.045, 36, 36),
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending })
+      );
+      group.add(atmo);
       if (hasRing) {
         const ring = new THREE.Mesh(
-          new THREE.RingGeometry(radius * 1.35, radius * 2.0, 44),
+          new THREE.RingGeometry(radius * 1.38, radius * 2.15, 64),
           new THREE.MeshStandardMaterial({
-            color: 0xbae6fd, roughness: 0.45, metalness: 0.2,
-            side: THREE.DoubleSide, transparent: true, opacity: 0.5
+            color: 0xcbd5e1, roughness: 0.55, metalness: 0.2,
+            side: THREE.DoubleSide, transparent: true, opacity: 0.42
           })
         );
-        ring.rotation.x = Math.PI / 2.4;
-        ring.rotation.y = 0.25;
+        ring.rotation.x = Math.PI / 2.35;
+        ring.rotation.y = 0.28;
         group.add(ring);
       }
       group.position.set(x, y, z);
       bgScene.add(group);
-      planets.push({ group, mesh, rotSpeed: 0.002 + Math.random() * 0.002 });
+      planets.push({ group, mesh, rotSpeed: 0.0016 + Math.random() * 0.0015 });
     }
-    createPlanet(2.3, 0x38bdf8, -7.5, 3.4, -15, true);
-    createPlanet(3.1, 0x8b5cf6, 8.2, -3.0, -18, false);
-    createPlanet(1.3, 0x10b981, 6.5, 4.2, -12, false);
+    createPlanet(2.5, 0x0284c7, -8.2, 3.6, -16, true);
+    createPlanet(3.4, 0x4c1d95, 9.0, -3.4, -20, false);
+    createPlanet(1.35, 0x0f766e, 6.2, 4.4, -13, false);
 
+    // Detailed realistic-ish sci-fi ships
     const ships = [];
     function createShip(scale, accentHex, startX, y, z, dir) {
       const ship = new THREE.Group();
-      const hullMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.3, metalness: 0.75 });
-      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.6 });
-      const glowMat = new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 1.0 });
-      const body = new THREE.Mesh(new THREE.ConeGeometry(0.42, 2.0, 18), hullMat);
-      body.rotation.z = -Math.PI / 2;
-      ship.add(body);
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 1.8), darkMat);
-      wing.position.set(-0.22, 0, 0);
+      const hullMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.28, metalness: 0.78 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.65 });
+      const canopyMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.08, metalness: 0.95 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: accentHex });
+
+      // Fuselage
+      const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.42, 2.5, 16), hullMat);
+      fuselage.rotation.z = -Math.PI / 2;
+      ship.add(fuselage);
+
+      // Nose cone
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.85, 16), hullMat);
+      nose.rotation.z = -Math.PI / 2;
+      nose.position.set(1.65, 0, 0);
+      ship.add(nose);
+
+      // Cockpit canopy
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), canopyMat);
+      canopy.scale.set(1.7, 0.65, 0.85);
+      canopy.position.set(0.55, 0.22, 0);
+      ship.add(canopy);
+
+      // Swept wings
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.07, 2.7), darkMat);
+      wing.position.set(-0.35, -0.02, 0);
       ship.add(wing);
-      const thruster = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), glowMat);
-      thruster.position.set(-1.05, 0, 0);
-      ship.add(thruster);
+
+      // Twin tail fins
+      const finGeo = new THREE.BoxGeometry(0.55, 0.52, 0.06);
+      const finL = new THREE.Mesh(finGeo, hullMat);
+      finL.position.set(-1.05, 0.28, 0.34);
+      finL.rotation.x = 0.28;
+      const finR = new THREE.Mesh(finGeo, hullMat);
+      finR.position.set(-1.05, 0.28, -0.34);
+      finR.rotation.x = -0.28;
+      ship.add(finL, finR);
+
+      // Engine nozzles + thruster glow + trail
+      const nozzleGeo = new THREE.CylinderGeometry(0.14, 0.19, 0.35, 12);
+      const nL = new THREE.Mesh(nozzleGeo, darkMat); nL.rotation.z = -Math.PI / 2; nL.position.set(-1.35, 0, 0.24);
+      const nR = new THREE.Mesh(nozzleGeo, darkMat); nR.rotation.z = -Math.PI / 2; nR.position.set(-1.35, 0, -0.24);
+      ship.add(nL, nR);
+
+      const flameL = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.9, 10), glowMat);
+      flameL.rotation.z = Math.PI / 2; flameL.position.set(-1.9, 0, 0.24);
+      const flameR = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.9, 10), glowMat);
+      flameR.rotation.z = Math.PI / 2; flameR.position.set(-1.9, 0, -0.24);
+      ship.add(flameL, flameR);
+
+      // Navigation lights
+      const navRed = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      navRed.position.set(-0.35, 0, -1.36);
+      const navGreen = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+      navGreen.position.set(-0.35, 0, 1.36);
+      ship.add(navRed, navGreen);
+
       ship.scale.setScalar(scale);
       ship.position.set(startX, y, z);
       if (dir < 0) ship.rotation.y = Math.PI;
       bgScene.add(ship);
-      ships.push({ ship, dir, speed: (0.022 + Math.random() * 0.01) * dir, baseY: y, phase: Math.random() * 6 });
+      ships.push({ ship, dir, speed: (0.025 + Math.random() * 0.012) * dir, baseY: y, phase: Math.random() * 6, flameL, flameR });
     }
-    createShip(0.7, 0x38bdf8, -11, 2.5, -8, 1);
-    createShip(0.62, 0xa78bfa, 12, -2.8, -9, -1);
+    createShip(0.68, 0x38bdf8, -13, 2.7, -7.5, 1);
+    createShip(0.58, 0xc084fc, 14, -2.9, -8.5, -1);
 
     /* --- 2. Cute Realistic Mini 3D Astro-Bots Sitting & Kicking Legs --- */
     const ledgeCanvas = document.getElementById('ledgeBotsOverlay');
@@ -529,13 +636,17 @@
     const clock = new THREE.Clock();
     function renderLoop() {
       const t = clock.getElapsedTime();
-      starField.rotation.y = t * 0.006;
+      farStars.rotation.y = t * 0.004;
+      nearStars.rotation.y = t * 0.009;
       planets.forEach(p => { p.mesh.rotation.y += p.rotSpeed; });
       ships.forEach(s => {
         s.ship.position.x += s.speed;
-        s.ship.position.y = s.baseY + Math.sin(t * 1.4 + s.phase) * 0.22;
-        if (s.dir > 0 && s.ship.position.x > 13) s.ship.position.x = -13;
-        if (s.dir < 0 && s.ship.position.x < -13) s.ship.position.x = 13;
+        s.ship.position.y = s.baseY + Math.sin(t * 1.4 + s.phase) * 0.25;
+        const pulse = 0.85 + Math.sin(t * 18 + s.phase) * 0.25;
+        s.flameL.scale.set(pulse, 1, pulse);
+        s.flameR.scale.set(pulse, 1, pulse);
+        if (s.dir > 0 && s.ship.position.x > 15) s.ship.position.x = -15;
+        if (s.dir < 0 && s.ship.position.x < -15) s.ship.position.x = 15;
       });
       miniSitters.forEach(m => {
         m.root.position.y = m.baseY + Math.abs(Math.sin(t * 3.4 + m.phase)) * 3.5;
@@ -601,7 +712,7 @@
     function renderAll() {
       cardsEl.innerHTML = runtime.agents.map(bot => `
         <div class="agent-card ${bot.id === selectedId ? 'selected' : ''}" data-id="${bot.id}">
-          <div class="agent-top"><span class="agent-name">${bot.name}</span><span class="dot" style="background:${bot.color}"></span></div>
+          <div class="agent-top"><span class="agent-name">${bot.name}</span><span class="dot" style="background:${bot.color};color:${bot.color}"></span></div>
           <div class="agent-id">${bot.id}</div>
           <div class="agent-role">${bot.role}</div>
           <span class="status-chip ${bot.status !== 'Idle' ? 'busy' : ''}">${bot.status}</span>
