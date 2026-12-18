@@ -159,6 +159,14 @@ export class OpenAgentRuntime {
     return { queue, frames };
   }
 
+  executeLocalTask(bot, task) {
+    const caps = (bot.capabilities || []).join(', ');
+    return {
+      mode: 'local',
+      text: `[${bot.id}] Executed "${task}" via [${caps}].`
+    };
+  }
+
   async executeAgentTask(bot, task) {
     const { provider, endpoint, model, apiKey } = this.llmConfig;
     const systemPrompt = `You are ${bot.name} (${bot.role}). Capabilities: ${(bot.capabilities || []).join(', ')}. Answer concisely.`;
@@ -201,12 +209,7 @@ export class OpenAgentRuntime {
       return { mode: 'live-openai-compatible', text: text.trim() };
     }
 
-    // Local deterministic browser-native fallback
-    const caps = (bot.capabilities || []).join(', ');
-    return {
-      mode: 'local',
-      text: `[${bot.id}] Executed "${task}" via [${caps}].`
-    };
+    return this.executeLocalTask(bot, task);
   }
 
   async discoverExternal(url) {
