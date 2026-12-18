@@ -195,7 +195,8 @@
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
     }
-    button.secondary:hover { border-color: var(--cyan); }
+    button.secondary:hover:not(:disabled) { border-color: var(--cyan); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     .console {
       background: var(--console-bg);
       border: 1px solid rgba(125, 211, 252, 0.24);
@@ -300,10 +301,11 @@
 
       <section class="panel">
         <div class="panel-head"><h2>Manifest Diagnostics &amp; External Discovery</h2></div>
-        <p class="desc">Checks <code>./agent-network.json</code> or inspects an external agentic manifest URL.</p>
+        <p class="desc">Checks <code>./agent-network.json</code> or inspects/imports an external agentic manifest URL.</p>
         <div class="row">
           <input id="extUrlInput" type="url" placeholder="https://.../agent-network.json" />
           <button type="button" class="secondary" id="discoverBtn">Discover</button>
+          <button type="button" class="secondary" id="importExtBtn" disabled>Import Agents</button>
         </div>
         <div class="console" id="diagConsole" style="min-height:155px;max-height:205px;"></div>
       </section>
@@ -331,7 +333,7 @@
     import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
     import { OpenAgentRuntime } from './runtime.js';
 
-    /* --- 1. Realistic 3D Space Scene (Nebula, Multi-Layer Stars, Planets & Detailed Ships) --- */
+    /* --- 1. Realistic 3D Space Scene --- */
     const bgCanvas = document.getElementById('spaceCanvas');
     const bgRenderer = new THREE.WebGLRenderer({ canvas: bgCanvas, antialias: true, alpha: true });
     bgRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -586,6 +588,7 @@
     let selectedId = 'coordinator';
     let showJsonRpc = false;
     let traceLog = [];
+    let lastDiscovered = null;
 
     function positionMiniSitters() {
       while (ledgeGroup.children.length > 0) ledgeGroup.remove(ledgeGroup.children[0]);
@@ -743,20 +746,29 @@
       pushDiag(`Score: <b style="color:var(--emerald)">${res.score}%</b> | Agents: <b>${res.totalAgents}</b>`);
     }
 
-    document.getElementById('runTaskBtn').addEventListener('click', () => {
+    document.getElementById('runTaskBtn').addEventListener('click', async () => {
       const task = document.getElementById('taskInput').value.trim() || 'Inspect this network';
       const { queue } = runtime.createRpcFrames(targetSelect.value, task);
       if (showJsonRpc) renderTrace();
-      queue.forEach((bot, idx) => {
-        setTimeout(() => {
-          bot.status = 'Running'; selectedId = bot.id; renderAll();
-          pushTrace(`<b>${bot.name}</b> started: "${task}"`);
-        }, idx * 450);
-        setTimeout(() => {
-          bot.status = 'Idle'; renderAll();
-          pushTrace(`<b>${bot.name}</b> completed.`);
-        }, idx * 450 + 360);
-      });
+
+      for (const bot of queue) {
+        bot.status = 'Running';
+        selectedId = bot.id;
+        renderAll();
+        pushTrace(`<b>${bot.name}</b> started: "${task}"`);
+
+        try {
+          const out = await runtime.executeAgentTask(bot, task);
+          bot.status = 'Idle';
+          renderAll();
+          pushTrace(`<b>${bot.name}</b> (${out.mode}): ${out.text}`);
+        } catch (err) {
+          bot.status = 'Idle';
+          renderAll();
+          const fallback = runtime.executeLocalTask(bot, task);
+          pushTrace(`<b>${bot.name}</b> fallback (${err.message}): ${fallback.text}`);
+        }
+      }
     });
 
     document.getElementById('toggleFormatBtn').addEventListener('click', (e) => {
@@ -785,12 +797,35 @@
 
     document.getElementById('discoverBtn').addEventListener('click', async () => {
       const url = document.getElementById('extUrlInput').value.trim();
+      const importBtn = document.getElementById('importExtBtn');
       try {
         const ext = await runtime.discoverExternal(url);
+        lastDiscovered = ext;
+        importBtn.disabled = ext.agents.length === 0;
         pushDiag(`Discovered <b>${ext.name}</b> (${ext.agentCount} agents) from ${ext.url}`);
       } catch (err) {
-        pushDiag(`Discovery failed: ${err.message}`);
+        lastDiscovered = null;
+        importBtn.disabled = true;
+        pushDiag(`Discovery failed (check URL &amp; CORS): ${err.message}`);
       }
+    });
+
+    document.getElementById('importExtBtn').addEventListener('click', () => {
+      if (!lastDiscovered || !lastDiscovered.agents.length) return;
+      let addedCount = 0;
+      for (const a of lastDiscovered.agents) {
+        runtime.registerAgent({
+          id: `${a.id || 'ext'}-remote`,
+          name: `${a.name || a.id || 'Remote Agent'} (Ext)`,
+          role: a.role || 'External Manifest Agent',
+          capabilities: a.capabilities || ['external-agent'],
+          endpoint: a.endpoint || lastDiscovered.url
+        });
+        addedCount++;
+      }
+      renderAll();
+      runValidation();
+      pushDiag(`Imported <b>${addedCount}</b> external agents from <b>${lastDiscovered.name}</b>.`);
     });
 
     document.getElementById('saveLlmBtn').addEventListener('click', () => {
