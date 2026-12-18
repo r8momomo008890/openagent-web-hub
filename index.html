@@ -114,14 +114,8 @@
       cursor: pointer;
       transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
-    .agent-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--cyan);
-    }
-    .agent-card.selected {
-      border-color: var(--emerald);
-      box-shadow: 0 0 22px rgba(52, 211, 153, 0.18);
-    }
+    .agent-card:hover { transform: translateY(-3px); border-color: var(--cyan); }
+    .agent-card.selected { border-color: var(--emerald); box-shadow: 0 0 22px rgba(52, 211, 153, 0.18); }
     .agent-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
     .agent-name { font-weight: 700; font-size: 0.95rem; }
@@ -137,10 +131,7 @@
       background: rgba(52, 211, 153, 0.14);
       color: var(--emerald);
     }
-    .status-chip.busy {
-      background: rgba(251, 191, 36, 0.16);
-      color: var(--amber);
-    }
+    .status-chip.busy { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
     .detail-box {
       margin-top: 14px;
       padding: 13px 14px;
@@ -212,6 +203,7 @@
     }
     @media (max-width: 940px) { .lower { grid-template-columns: 1fr; } }
     .stack { display: grid; gap: 10px; }
+    .note { font-size: 0.76rem; color: var(--muted); }
   </style>
 </head>
 <body>
@@ -222,11 +214,12 @@
     <header>
       <div>
         <div class="brand-title">OpenAgent Web Hub</div>
-        <div class="brand-sub">3D Space Directory, Manifest Verifier & Live JSON-RPC Agent Runner</div>
+        <div class="brand-sub">3D Space Directory, Manifest Verifier &amp; Live JSON-RPC Agent Runtime</div>
       </div>
       <div class="pills">
         <span class="pill" id="fleetPill">Loading agents...</span>
         <span class="pill ok" id="scorePill">Protocol Score: --%</span>
+        <span class="pill" id="llmPill">Mode: Local</span>
       </div>
     </header>
 
@@ -236,7 +229,7 @@
           <h2>Active Agent Fleet</h2>
           <button type="button" class="secondary" id="validateBtn">Validate Manifest</button>
         </div>
-        <p class="desc">Click any agent card to inspect its capabilities and highlight its cute 3D bot on the ledge.</p>
+        <p class="desc">Click any agent card to inspect its schemas/capabilities and highlight its mini 3D bot on the ledge.</p>
 
         <div class="agent-cards" id="agentCards"></div>
 
@@ -255,17 +248,17 @@
 
       <section class="panel" id="runnerPanel">
         <div class="panel-head">
-          <h2>Live Task Execution & Trace</h2>
+          <h2>Live Task Execution &amp; Trace</h2>
           <div style="display:flex;gap:8px;">
             <button type="button" class="secondary" id="copyTraceBtn">Copy Trace</button>
             <button type="button" class="secondary" id="toggleFormatBtn">JSON-RPC View</button>
           </div>
         </div>
-        <p class="desc">Run a real local execution pipeline across one agent or the full fleet.</p>
+        <p class="desc">Execute tasks via <code>runtime.js</code> with JSON-RPC 2.0 framing.</p>
 
         <div class="row">
           <select id="targetSelect"></select>
-          <input id="taskInput" type="text" value="Discover web agents and summarize capabilities" placeholder="Enter task..." />
+          <input id="taskInput" type="text" value="Inspect this network and summarize capabilities" placeholder="Enter task..." />
           <button type="button" class="primary" id="runTaskBtn">Run Task</button>
         </div>
 
@@ -275,33 +268,51 @@
 
     <div class="lower">
       <section class="panel">
-        <div class="panel-head">
-          <h2>Register New Agent</h2>
-        </div>
+        <div class="panel-head"><h2>Register New Agent</h2></div>
         <p class="desc">Add a custom agent node live and test routing immediately.</p>
         <div class="stack">
           <input id="inId" type="text" placeholder="Agent ID (e.g., security-auditor)" />
           <input id="inName" type="text" placeholder="Agent Name (e.g., Auditor Bot)" />
-          <input id="inRole" type="text" placeholder="Role (e.g., Manifest & Endpoint Verifier)" />
+          <input id="inRole" type="text" placeholder="Role (e.g., Manifest &amp; Endpoint Verifier)" />
           <input id="inCaps" type="text" placeholder="Capabilities separated by commas (e.g., verify, audit)" />
           <button type="button" class="primary" id="addAgentBtn">+ Add Agent</button>
         </div>
       </section>
 
       <section class="panel">
-        <div class="panel-head">
-          <h2>Manifest Diagnostics</h2>
+        <div class="panel-head"><h2>Manifest Diagnostics &amp; External Discovery</h2></div>
+        <p class="desc">Checks <code>./agent-network.json</code> or inspects an external agentic manifest URL.</p>
+        <div class="row">
+          <input id="extUrlInput" type="url" placeholder="https://.../agent-network.json" />
+          <button type="button" class="secondary" id="discoverBtn">Discover</button>
         </div>
-        <p class="desc">Checks <code>./agent-network.json</code> availability, schema fields, and capability coverage.</p>
-        <div class="console" id="diagConsole" style="min-height:175px;max-height:225px;"></div>
+        <div class="console" id="diagConsole" style="min-height:155px;max-height:205px;"></div>
       </section>
     </div>
+
+    <section class="panel" style="margin-top:18px;">
+      <div class="panel-head"><h2>Optional LLM &amp; Key Configuration</h2></div>
+      <p class="desc">Optional session-only settings for user-provided LLM providers. Keys are never persisted to the repository.</p>
+      <div class="row">
+        <select id="llmProvider">
+          <option value="local">Local / Client-Side Mode</option>
+          <option value="gemini">Gemini (User Key)</option>
+          <option value="openai-compatible">OpenAI-Compatible Endpoint</option>
+        </select>
+        <input id="llmModel" type="text" placeholder="Model (optional, e.g., gemini-2.5-flash)" />
+        <input id="llmEndpoint" type="text" placeholder="Endpoint URL (optional)" />
+        <input id="llmKey" type="password" placeholder="API Key (optional, session only)" />
+        <button type="button" class="secondary" id="saveLlmBtn">Apply Settings</button>
+      </div>
+      <div class="note" id="llmStatusNote">Using local browser-native execution.</div>
+    </section>
   </div>
 
   <script type="module">
     import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
+    import { OpenAgentRuntime } from './runtime.js';
 
-    /* --- 1. Background 3D Space Scene (z-index: 0) --- */
+    /* --- 1. Background 3D Space Scene --- */
     const bgCanvas = document.getElementById('spaceCanvas');
     const bgRenderer = new THREE.WebGLRenderer({ canvas: bgCanvas, antialias: true, alpha: true });
     bgRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -339,29 +350,22 @@
         new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.6, metalness: 0.15 })
       );
       group.add(mesh);
-
       if (hasRing) {
         const ring = new THREE.Mesh(
           new THREE.RingGeometry(radius * 1.35, radius * 2.0, 44),
           new THREE.MeshStandardMaterial({
-            color: 0xbae6fd,
-            roughness: 0.45,
-            metalness: 0.2,
-            side: THREE.DoubleSide,
-            transparent: true,
-            opacity: 0.5
+            color: 0xbae6fd, roughness: 0.45, metalness: 0.2,
+            side: THREE.DoubleSide, transparent: true, opacity: 0.5
           })
         );
         ring.rotation.x = Math.PI / 2.4;
         ring.rotation.y = 0.25;
         group.add(ring);
       }
-
       group.position.set(x, y, z);
       bgScene.add(group);
       planets.push({ group, mesh, rotSpeed: 0.002 + Math.random() * 0.002 });
     }
-
     createPlanet(2.3, 0x38bdf8, -7.5, 3.4, -15, true);
     createPlanet(3.1, 0x8b5cf6, 8.2, -3.0, -18, false);
     createPlanet(1.3, 0x10b981, 6.5, 4.2, -12, false);
@@ -372,48 +376,36 @@
       const hullMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.3, metalness: 0.75 });
       const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.6 });
       const glowMat = new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 1.0 });
-
       const body = new THREE.Mesh(new THREE.ConeGeometry(0.42, 2.0, 18), hullMat);
       body.rotation.z = -Math.PI / 2;
       ship.add(body);
-
       const wing = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 1.8), darkMat);
       wing.position.set(-0.22, 0, 0);
       ship.add(wing);
-
       const thruster = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), glowMat);
       thruster.position.set(-1.05, 0, 0);
       ship.add(thruster);
-
       ship.scale.setScalar(scale);
       ship.position.set(startX, y, z);
       if (dir < 0) ship.rotation.y = Math.PI;
       bgScene.add(ship);
       ships.push({ ship, dir, speed: (0.022 + Math.random() * 0.01) * dir, baseY: y, phase: Math.random() * 6 });
     }
-
     createShip(0.7, 0x38bdf8, -11, 2.5, -8, 1);
     createShip(0.62, 0xa78bfa, 12, -2.8, -9, -1);
 
-    /* --- 2. Cute Realistic Mini 3D Astro-Bots Sitting & Kicking Legs on Ledges (z-index: 20) --- */
+    /* --- 2. Cute Realistic Mini 3D Astro-Bots Sitting & Kicking Legs --- */
     const ledgeCanvas = document.getElementById('ledgeBotsOverlay');
     const ledgeRenderer = new THREE.WebGLRenderer({ canvas: ledgeCanvas, antialias: true, alpha: true });
     ledgeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     ledgeRenderer.setSize(window.innerWidth, window.innerHeight);
 
     const ledgeScene = new THREE.Scene();
-    const ledgeCamera = new THREE.OrthographicCamera(
-      0, window.innerWidth, window.innerHeight, 0, -240, 240
-    );
-
+    const ledgeCamera = new THREE.OrthographicCamera(0, window.innerWidth, window.innerHeight, 0, -240, 240);
     ledgeScene.add(new THREE.AmbientLight(0xffffff, 1.15));
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
     keyLight.position.set(250, 450, 260);
     ledgeScene.add(keyLight);
-
-    const fillAccent = new THREE.PointLight(0x38bdf8, 180, 700);
-    fillAccent.position.set(-200, 120, 180);
-    ledgeScene.add(fillAccent);
 
     const ledgeGroup = new THREE.Group();
     ledgeScene.add(ledgeGroup);
@@ -422,28 +414,20 @@
     function buildCuteRealisticBot(colorHex) {
       const root = new THREE.Group();
       const s = 34;
-
       const shellMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.18, metalness: 0.22 });
       const chromeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.85 });
       const visorMat = new THREE.MeshStandardMaterial({ color: 0x050814, roughness: 0.08, metalness: 0.92 });
       const bootMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.55 });
-      const glowMat = new THREE.MeshStandardMaterial({
-        color: colorHex,
-        emissive: colorHex,
-        emissiveIntensity: 1.75
-      });
+      const glowMat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 1.75 });
 
-      // Chubby cute helmet
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.52 * s, 28, 28), shellMat);
       head.position.set(0, 0.92 * s, 0);
       root.add(head);
 
-      // Helmet rim ring
       const rim = new THREE.Mesh(new THREE.TorusGeometry(0.41 * s, 0.045 * s, 14, 32), chromeMat);
       rim.position.set(0, 0.92 * s, 0.28 * s);
       root.add(rim);
 
-      // Glossy dark visor + cute glowing eyes + tiny shine dots
       const visor = new THREE.Mesh(new THREE.SphereGeometry(0.41 * s, 24, 20), visorMat);
       visor.scale.set(1.08, 0.72, 0.45);
       visor.position.set(0, 0.92 * s, 0.29 * s);
@@ -455,113 +439,74 @@
       eyeR.position.set(0.15 * s, 0.93 * s, 0.44 * s);
       root.add(eyeL, eyeR);
 
-      const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      const shineL = new THREE.Mesh(new THREE.SphereGeometry(0.026 * s, 8, 8), shineMat);
-      shineL.position.set(-0.12 * s, 0.96 * s, 0.51 * s);
-      const shineR = new THREE.Mesh(new THREE.SphereGeometry(0.026 * s, 8, 8), shineMat);
-      shineR.position.set(0.18 * s, 0.96 * s, 0.51 * s);
-      root.add(shineL, shineR);
-
-      // Cute top antenna with glowing beacon
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025 * s, 0.035 * s, 0.24 * s, 10), chromeMat);
       stem.position.set(0, 1.52 * s, 0);
       const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.08 * s, 14, 14), glowMat);
       beacon.position.set(0, 1.66 * s, 0);
       root.add(stem, beacon);
 
-      // Rounded compact torso + accent chest trim
       const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.31 * s, 0.24 * s, 12, 20), shellMat);
       torso.position.set(0, 0.2 * s, 0);
       root.add(torso);
 
-      const chestBadge = new THREE.Mesh(new THREE.BoxGeometry(0.28 * s, 0.1 * s, 0.08 * s), glowMat);
-      chestBadge.position.set(0, 0.28 * s, 0.29 * s);
-      root.add(chestBadge);
-
-      // Cute arms (left waves gently, right rests near edge)
       const armGeo = new THREE.CapsuleGeometry(0.078 * s, 0.24 * s, 8, 14);
-      const handGeo = new THREE.SphereGeometry(0.095 * s, 12, 12);
-
       const armL = new THREE.Mesh(armGeo, shellMat);
       armL.position.set(-0.44 * s, 0.24 * s, 0.08 * s);
       armL.rotation.z = 0.65;
-      const handL = new THREE.Mesh(handGeo, glowMat);
-      handL.position.set(-0.56 * s, 0.06 * s, 0.12 * s);
-      root.add(armL, handL);
-
       const armR = new THREE.Mesh(armGeo, shellMat);
       armR.position.set(0.44 * s, 0.24 * s, 0.08 * s);
       armR.rotation.z = -0.65;
-      const handR = new THREE.Mesh(handGeo, glowMat);
-      handR.position.set(0.56 * s, 0.06 * s, 0.12 * s);
-      root.add(armR, handR);
+      root.add(armL, armR);
 
-      // Prominent dangling legs with knees & cute space boots kicking over the edge
       function createDanglingLeg(sideSign) {
         const pivot = new THREE.Group();
         pivot.position.set(sideSign * 0.17 * s, 0.02 * s, 0.08 * s);
-
         const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.095 * s, 0.22 * s, 8, 14), shellMat);
         thigh.position.set(0, -0.18 * s, 0.08 * s);
         thigh.rotation.x = 0.35;
         pivot.add(thigh);
-
         const knee = new THREE.Mesh(new THREE.SphereGeometry(0.085 * s, 12, 12), chromeMat);
         knee.position.set(0, -0.32 * s, 0.14 * s);
         pivot.add(knee);
-
         const boot = new THREE.Mesh(new THREE.BoxGeometry(0.2 * s, 0.16 * s, 0.28 * s), bootMat);
         boot.position.set(0, -0.44 * s, 0.19 * s);
-        const bootStripe = new THREE.Mesh(new THREE.BoxGeometry(0.21 * s, 0.04 * s, 0.12 * s), glowMat);
-        bootStripe.position.set(0, -0.42 * s, 0.24 * s);
-        pivot.add(boot, bootStripe);
-
+        pivot.add(boot);
         return pivot;
       }
 
       const legPivotL = createDanglingLeg(-1);
       const legPivotR = createDanglingLeg(1);
       root.add(legPivotL, legPivotR);
-
-      return { root, legPivotL, legPivotR, armL, armR, handL, handR };
+      return { root, legPivotL, legPivotR, armL, armR };
     }
 
-    function positionMiniSitters(agentList, activeId) {
-      while (ledgeGroup.children.length > 0) {
-        ledgeGroup.remove(ledgeGroup.children[0]);
-      }
-      miniSitters = [];
+    const runtime = new OpenAgentRuntime('./agent-network.json');
+    let selectedId = 'coordinator';
+    let showJsonRpc = false;
+    let traceLog = [];
 
+    function positionMiniSitters() {
+      while (ledgeGroup.children.length > 0) ledgeGroup.remove(ledgeGroup.children[0]);
+      miniSitters = [];
       const fleetPanel = document.getElementById('fleetPanel');
       const runnerPanel = document.getElementById('runnerPanel');
       if (!fleetPanel || !runnerPanel) return;
-
       const r1 = fleetPanel.getBoundingClientRect();
       const r2 = runnerPanel.getBoundingClientRect();
       const vh = window.innerHeight;
-
       const spots = [
         { x: r1.left + 110, yLedge: vh - r1.top },
         { x: r1.right - 125, yLedge: vh - r1.bottom },
         { x: r2.left + 110, yLedge: vh - r2.top },
         { x: r2.right - 125, yLedge: vh - r2.bottom }
       ];
-
-      agentList.slice(0, 4).forEach((bot, idx) => {
+      runtime.agents.slice(0, 4).forEach((bot, idx) => {
         const sp = spots[idx % spots.length];
         const rig = buildCuteRealisticBot(bot.color || '#38bdf8');
-        const isSel = bot.id === activeId;
         rig.root.position.set(sp.x, sp.yLedge + 6, 30);
-        rig.root.scale.setScalar(isSel ? 1.1 : 0.96);
+        rig.root.scale.setScalar(bot.id === selectedId ? 1.1 : 0.96);
         ledgeGroup.add(rig.root);
-
-        miniSitters.push({
-          id: bot.id,
-          ...rig,
-          baseX: sp.x,
-          baseY: sp.yLedge + 6,
-          phase: idx * 1.4
-        });
+        miniSitters.push({ id: bot.id, ...rig, baseY: sp.yLedge + 6, phase: idx * 1.4 });
       });
     }
 
@@ -572,113 +517,51 @@
     });
 
     function resizeAll() {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-
-      bgCamera.aspect = w / h;
-      bgCamera.updateProjectionMatrix();
-      bgRenderer.setSize(w, h);
-
-      ledgeCamera.left = 0;
-      ledgeCamera.right = w;
-      ledgeCamera.top = h;
-      ledgeCamera.bottom = 0;
-      ledgeCamera.updateProjectionMatrix();
-      ledgeRenderer.setSize(w, h);
-
-      positionMiniSitters(agents, selectedId);
+      const w = window.innerWidth, h = window.innerHeight;
+      bgCamera.aspect = w / h; bgCamera.updateProjectionMatrix(); bgRenderer.setSize(w, h);
+      ledgeCamera.left = 0; ledgeCamera.right = w; ledgeCamera.top = h; ledgeCamera.bottom = 0;
+      ledgeCamera.updateProjectionMatrix(); ledgeRenderer.setSize(w, h);
+      positionMiniSitters();
     }
-
     window.addEventListener('resize', resizeAll);
-    window.addEventListener('scroll', () => positionMiniSitters(agents, selectedId), { passive: true });
+    window.addEventListener('scroll', positionMiniSitters, { passive: true });
 
     const clock = new THREE.Clock();
     function renderLoop() {
       const t = clock.getElapsedTime();
       starField.rotation.y = t * 0.006;
-
-      planets.forEach(p => {
-        p.mesh.rotation.y += p.rotSpeed;
-        p.group.position.y += Math.sin(t * 0.6 + p.group.position.x) * 0.0012;
-      });
-
+      planets.forEach(p => { p.mesh.rotation.y += p.rotSpeed; });
       ships.forEach(s => {
         s.ship.position.x += s.speed;
         s.ship.position.y = s.baseY + Math.sin(t * 1.4 + s.phase) * 0.22;
         if (s.dir > 0 && s.ship.position.x > 13) s.ship.position.x = -13;
         if (s.dir < 0 && s.ship.position.x < -13) s.ship.position.x = 13;
       });
-
-      miniSitters.forEach((m) => {
+      miniSitters.forEach(m => {
         m.root.position.y = m.baseY + Math.abs(Math.sin(t * 3.4 + m.phase)) * 3.5;
         m.root.rotation.y = THREE.MathUtils.lerp(m.root.rotation.y, pointerNormX * 0.32, 0.08);
         m.root.rotation.x = THREE.MathUtils.lerp(m.root.rotation.x, -pointerNormY * 0.14 + 0.16, 0.08);
-
-        // Playful alternating leg swings like a kid sitting on a ledge
         m.legPivotL.rotation.x = Math.sin(t * 5.6 + m.phase) * 0.65;
         m.legPivotR.rotation.x = Math.sin(t * 5.6 + m.phase + Math.PI) * 0.65;
-
         m.armL.rotation.z = 0.65 + Math.sin(t * 4.2 + m.phase) * 0.22;
         m.armR.rotation.z = -0.65 - Math.sin(t * 4.2 + m.phase) * 0.22;
       });
-
       bgRenderer.render(bgScene, bgCamera);
       ledgeRenderer.render(ledgeScene, ledgeCamera);
       requestAnimationFrame(renderLoop);
     }
     renderLoop();
 
-    /* --- 3. Agentic Runtime, Manifest Validator & JSON-RPC Trace --- */
-    const fallbackAgents = [
-      {
-        id: 'coordinator',
-        name: 'Coordinator Agent',
-        role: 'Task Coordinator',
-        color: '#38bdf8',
-        endpoint: 'local://agents/coordinator',
-        capabilities: ['intent-routing', 'task-planning', 'aggregation'],
-        desc: 'Routes incoming user or agent requests to the most suitable specialist agent.',
-        status: 'Idle'
-      },
-      {
-        id: 'discovery',
-        name: 'Discovery Agent',
-        role: 'Agent Discovery',
-        color: '#a78bfa',
-        endpoint: 'local://agents/discovery',
-        capabilities: ['manifest-scan', 'capability-match', 'directory-sync'],
-        desc: 'Inspects this network manifest or external agentic website URLs and summarizes available capabilities.',
-        status: 'Idle'
-      },
-      {
-        id: 'assistant',
-        name: 'Task Assistant Agent',
-        role: 'Response Assistant',
-        color: '#34d399',
-        endpoint: 'local://agents/assistant',
-        capabilities: ['synthesis', 'formatting', 'user-summary'],
-        desc: 'Executes general reasoning, summarization, and text transformation tasks locally.',
-        status: 'Idle'
-      }
-    ];
-
-    const palette = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24', '#f472b6', '#2dd4bf'];
-    let agents = [...fallbackAgents];
-    let selectedId = 'coordinator';
-    let showJsonRpc = false;
-    let traceLog = [];
-    let rpcFrames = [];
-
+    /* --- 3. UI & Runtime Wiring --- */
     const cardsEl = document.getElementById('agentCards');
     const targetSelect = document.getElementById('targetSelect');
     const traceConsole = document.getElementById('traceConsole');
     const diagConsole = document.getElementById('diagConsole');
     const fleetPill = document.getElementById('fleetPill');
     const scorePill = document.getElementById('scorePill');
+    const llmPill = document.getElementById('llmPill');
 
-    function nowTime() {
-      return new Date().toLocaleTimeString([], { hour12: false });
-    }
+    const nowTime = () => new Date().toLocaleTimeString([], { hour12: false });
 
     function pushTrace(text) {
       traceLog.push({ time: nowTime(), text });
@@ -688,15 +571,12 @@
     function renderTrace() {
       if (showJsonRpc) {
         traceConsole.textContent = JSON.stringify(
-          rpcFrames.length ? rpcFrames : { jsonrpc: '2.0', status: 'ready', hint: 'Click Run Task to generate live JSON-RPC calls.' },
-          null,
-          2
+          runtime.rpcHistory.length ? runtime.rpcHistory : { jsonrpc: '2.0', status: 'ready' },
+          null, 2
         );
         return;
       }
-      traceConsole.innerHTML = traceLog.map(item =>
-        `<div class="log-entry"><span class="log-time">[${item.time}]</span> ${item.text}</div>`
-      ).join('');
+      traceConsole.innerHTML = traceLog.map(i => `<div class="log-entry"><span class="log-time">[${i.time}]</span> ${i.text}</div>`).join('');
       traceConsole.scrollTop = traceConsole.scrollHeight;
     }
 
@@ -709,142 +589,66 @@
     }
 
     function updateDetails() {
-      const bot = agents.find(a => a.id === selectedId) || agents[0];
+      const bot = runtime.agents.find(a => a.id === selectedId) || runtime.agents[0];
       if (!bot) return;
       document.getElementById('selName').textContent = bot.name;
       document.getElementById('selId').textContent = `(${bot.id})`;
       document.getElementById('selDesc').textContent = bot.desc;
       document.getElementById('selEndpoint').textContent = bot.endpoint;
-      document.getElementById('selCaps').innerHTML = (bot.capabilities || [])
-        .map(c => `<span class="tag">${c}</span>`)
-        .join('');
-    }
-
-    function syncTargetSelect() {
-      const prev = targetSelect.value || 'auto';
-      targetSelect.innerHTML =
-        `<option value="auto">Auto-Route (All Agents)</option>` +
-        agents.map(a => `<option value="${a.id}">${a.name} (${a.id})</option>`).join('');
-      if ([...targetSelect.options].some(o => o.value === prev)) {
-        targetSelect.value = prev;
-      }
+      document.getElementById('selCaps').innerHTML = (bot.capabilities || []).map(c => `<span class="tag">${c}</span>`).join('');
     }
 
     function renderAll() {
-      cardsEl.innerHTML = agents.map(bot => {
-        const isBusy = bot.status !== 'Idle';
-        return `
-          <div class="agent-card ${bot.id === selectedId ? 'selected' : ''}" data-id="${bot.id}">
-            <div class="agent-top">
-              <span class="agent-name">${bot.name}</span>
-              <span class="dot" style="background:${bot.color}"></span>
-            </div>
-            <div class="agent-id">${bot.id}</div>
-            <div class="agent-role">${bot.role}</div>
-            <span class="status-chip ${isBusy ? 'busy' : ''}">${bot.status}</span>
-          </div>
-        `;
-      }).join('');
+      cardsEl.innerHTML = runtime.agents.map(bot => `
+        <div class="agent-card ${bot.id === selectedId ? 'selected' : ''}" data-id="${bot.id}">
+          <div class="agent-top"><span class="agent-name">${bot.name}</span><span class="dot" style="background:${bot.color}"></span></div>
+          <div class="agent-id">${bot.id}</div>
+          <div class="agent-role">${bot.role}</div>
+          <span class="status-chip ${bot.status !== 'Idle' ? 'busy' : ''}">${bot.status}</span>
+        </div>
+      `).join('');
 
       cardsEl.querySelectorAll('.agent-card').forEach(card => {
         card.addEventListener('click', () => {
           selectedId = card.dataset.id;
           updateDetails();
           renderAll();
-          positionMiniSitters(agents, selectedId);
-          const bot = agents.find(a => a.id === selectedId);
+          positionMiniSitters();
+          const bot = runtime.agents.find(a => a.id === selectedId);
           pushTrace(`Focused <b>${bot.name}</b> (${bot.endpoint})`);
         });
       });
 
-      fleetPill.textContent = `${agents.length} Agents Ready`;
+      const prev = targetSelect.value || 'auto';
+      targetSelect.innerHTML = `<option value="auto">Auto-Route (All Agents)</option>` +
+        runtime.agents.map(a => `<option value="${a.id}">${a.name} (${a.id})</option>`).join('');
+      if ([...targetSelect.options].some(o => o.value === prev)) targetSelect.value = prev;
+
+      fleetPill.textContent = `${runtime.agents.length} Agents Ready`;
       updateDetails();
-      syncTargetSelect();
-      requestAnimationFrame(() => positionMiniSitters(agents, selectedId));
+      requestAnimationFrame(positionMiniSitters);
     }
 
-    function validateManifest() {
+    function runValidation() {
       diagConsole.innerHTML = '';
-      let score = 100;
-      const uniqueIds = new Set(agents.map(a => a.id)).size === agents.length;
-      const validFields = agents.every(a => a.id && a.name && a.role && a.endpoint);
-      const validCaps = agents.every(a => Array.isArray(a.capabilities) && a.capabilities.length > 0);
-
-      if (!uniqueIds) { score -= 30; pushDiag('Warning: Duplicate agent IDs detected.'); }
-      if (!validFields) { score -= 25; pushDiag('Warning: Missing required agent metadata fields.'); }
-      if (!validCaps) { score -= 15; pushDiag('Warning: One or more agents lack capabilities.'); }
-      if (agents.length < 2) { score -= 15; pushDiag('Warning: Fleet has fewer than 2 agents.'); }
-
-      score = Math.max(0, score);
-      scorePill.textContent = `Protocol Score: ${score}%`;
-      pushDiag(`Validation finished — Score: <b style="color:var(--emerald)">${score}%</b>`);
-      pushDiag(`Agents: <b>${agents.length}</b> | Unique IDs: <b>${uniqueIds ? 'Pass' : 'Fail'}</b> | Capabilities: <b>${validCaps ? 'Pass' : 'Partial'}</b>`);
-    }
-
-    async function initManifest() {
-      pushTrace('Runtime initialized. Checking <code>./agent-network.json</code>...');
-      try {
-        const res = await fetch('./agent-network.json', { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (Array.isArray(data.agents) && data.agents.length > 0) {
-          agents = data.agents.map((a, idx) => ({
-            id: a.id || `agent-${idx + 1}`,
-            name: a.name || a.id || `Agent ${idx + 1}`,
-            role: a.role || 'Autonomous Agent',
-            color: a.color || palette[idx % palette.length],
-            endpoint: a.endpoint || `local://agents/${a.id || idx + 1}`,
-            capabilities: Array.isArray(a.capabilities) && a.capabilities.length ? a.capabilities : ['general'],
-            desc: a.description || a.role || 'Registered network agent.',
-            status: 'Idle'
-          }));
-          selectedId = agents[0].id;
-          pushTrace(`Loaded <code>./agent-network.json</code> with <b>${agents.length}</b> agents.`);
-        } else {
-          pushTrace('Manifest found with no agent array; using built-in fleet.');
-        }
-      } catch {
-        pushTrace('No external manifest reachable yet; running with built-in 3-agent fleet.');
-      }
-      renderAll();
-      validateManifest();
+      const res = runtime.validate();
+      scorePill.textContent = `Protocol Score: ${res.score}%`;
+      res.warnings.forEach(w => pushDiag(`Warning: ${w}`));
+      pushDiag(`Score: <b style="color:var(--emerald)">${res.score}%</b> | Agents: <b>${res.totalAgents}</b>`);
     }
 
     document.getElementById('runTaskBtn').addEventListener('click', () => {
-      const task = document.getElementById('taskInput').value.trim() || 'Discover web agents and summarize capabilities';
-      const target = targetSelect.value;
-      const queue = target === 'auto' ? [...agents] : agents.filter(a => a.id === target);
-      if (!queue.length) return;
-
-      rpcFrames = queue.map((bot, idx) => ({
-        jsonrpc: '2.0',
-        id: idx + 1,
-        method: 'agent.execute',
-        params: {
-          agentId: bot.id,
-          endpoint: bot.endpoint,
-          capabilities: bot.capabilities,
-          task
-        }
-      }));
-
+      const task = document.getElementById('taskInput').value.trim() || 'Inspect this network';
+      const { queue } = runtime.createRpcFrames(targetSelect.value, task);
       if (showJsonRpc) renderTrace();
-
       queue.forEach((bot, idx) => {
         setTimeout(() => {
-          bot.status = 'Running';
-          selectedId = bot.id;
-          renderAll();
-          pushTrace(`<b>${bot.name}</b> (${bot.id}) started: "${task}"`);
+          bot.status = 'Running'; selectedId = bot.id; renderAll();
+          pushTrace(`<b>${bot.name}</b> started: "${task}"`);
         }, idx * 450);
-
         setTimeout(() => {
-          bot.status = 'Idle';
-          renderAll();
-          pushTrace(`<b>${bot.name}</b> completed [${bot.capabilities[0] || 'task'}].`);
-          if (idx === queue.length - 1) {
-            pushTrace(`<span style="color:var(--emerald)">Execution finished across ${queue.length} agent(s).</span>`);
-          }
+          bot.status = 'Idle'; renderAll();
+          pushTrace(`<b>${bot.name}</b> completed.`);
         }, idx * 450 + 360);
       });
     });
@@ -856,55 +660,58 @@
     });
 
     document.getElementById('copyTraceBtn').addEventListener('click', async () => {
-      const text = traceConsole.textContent || '';
-      try {
-        await navigator.clipboard.writeText(text);
-        pushDiag('Copied current console output to clipboard.');
-      } catch {
-        pushDiag('Clipboard access blocked by browser permissions.');
-      }
+      try { await navigator.clipboard.writeText(traceConsole.textContent || ''); pushDiag('Trace copied.'); }
+      catch { pushDiag('Clipboard blocked.'); }
     });
 
     document.getElementById('addAgentBtn').addEventListener('click', () => {
-      const rawId = document.getElementById('inId').value.trim().toLowerCase().replace(/\s+/g, '-');
+      const id = document.getElementById('inId').value.trim();
       const name = document.getElementById('inName').value.trim();
       const role = document.getElementById('inRole').value.trim();
-      const capsRaw = document.getElementById('inCaps').value.trim();
-
-      if (!rawId || !name || !role) {
-        pushDiag('<span style="color:var(--amber)">Please fill in Agent ID, Agent Name, and Role.</span>');
-        return;
-      }
-
-      const color = palette[agents.length % palette.length];
-      const capabilities = capsRaw ? capsRaw.split(',').map(s => s.trim()).filter(Boolean) : ['custom-capability'];
-
-      agents.push({
-        id: rawId,
-        name,
-        role,
-        color,
-        endpoint: `local://agents/${rawId}`,
-        capabilities,
-        desc: `${role} registered dynamically in the browser hub.`,
-        status: 'Idle'
-      });
-
-      selectedId = rawId;
-      document.getElementById('inId').value = '';
-      document.getElementById('inName').value = '';
-      document.getElementById('inRole').value = '';
-      document.getElementById('inCaps').value = '';
-
-      renderAll();
-      validateManifest();
-      pushTrace(`Registered new agent <b>${name}</b> (<code>${rawId}</code>) and spawned cute mini 3D bot.`);
+      const caps = document.getElementById('inCaps').value.trim();
+      if (!id || !name || !role) { pushDiag('Fill ID, Name, and Role.'); return; }
+      const added = runtime.registerAgent({ id, name, role, capabilities: caps });
+      selectedId = added.id;
+      ['inId', 'inName', 'inRole', 'inCaps'].forEach(k => (document.getElementById(k).value = ''));
+      renderAll(); runValidation();
+      pushTrace(`Registered <b>${added.name}</b>.`);
     });
 
-    document.getElementById('validateBtn').addEventListener('click', validateManifest);
+    document.getElementById('discoverBtn').addEventListener('click', async () => {
+      const url = document.getElementById('extUrlInput').value.trim();
+      try {
+        const ext = await runtime.discoverExternal(url);
+        pushDiag(`Discovered <b>${ext.name}</b> (${ext.agentCount} agents) from ${ext.url}`);
+      } catch (err) {
+        pushDiag(`Discovery failed: ${err.message}`);
+      }
+    });
 
-    renderAll();
-    initManifest();
+    document.getElementById('saveLlmBtn').addEventListener('click', () => {
+      const cfg = runtime.setLLMConfig({
+        provider: document.getElementById('llmProvider').value,
+        model: document.getElementById('llmModel').value,
+        endpoint: document.getElementById('llmEndpoint').value,
+        apiKey: document.getElementById('llmKey').value
+      });
+      llmPill.textContent = `Mode: ${cfg.provider}`;
+      document.getElementById('llmStatusNote').textContent =
+        cfg.provider === 'local'
+          ? 'Using local browser-native execution.'
+          : `Session config applied (${cfg.provider}${cfg.model ? ' / ' + cfg.model : ''}). Key stays in memory only.`;
+      pushDiag(`LLM mode set to <b>${cfg.provider}</b>.`);
+    });
+
+    document.getElementById('validateBtn').addEventListener('click', runValidation);
+
+    (async () => {
+      pushTrace('Initializing OpenAgentRuntime from <code>./runtime.js</code>...');
+      const info = await runtime.loadManifest();
+      if (runtime.agents[0]) selectedId = runtime.agents[0].id;
+      pushTrace(`Loaded <b>${info.count}</b> agents (${info.source}).`);
+      renderAll();
+      runValidation();
+    })();
   </script>
 </body>
 </html>
