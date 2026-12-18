@@ -1,4 +1,11 @@
- export class OpenAgentRuntime {
+ /**
+ * OpenAgent Web Hub — Browser-Native Agent Runtime
+ * Supports: Manifest loading, schema validation, JSON-RPC 2.0 framing,
+ * local execution, optional live LLM calls (Gemini / OpenAI-compatible),
+ * dynamic registration, and external agentic manifest discovery/import.
+ */
+
+export class OpenAgentRuntime {
   constructor(manifestUrl = './agent-network.json') {
     this.manifestUrl = manifestUrl;
     this.agents = [];
@@ -107,21 +114,26 @@
     return this.llmConfig;
   }
 
-  registerAgent({ id, name, role, capabilities }) {
+  registerAgent({ id, name, role, capabilities, endpoint }) {
     const palette = this.getPalette();
-    const cleanId = id.trim().toLowerCase().replace(/\s+/g, '-');
+    const baseId = (id || 'remote-agent').trim().toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
+    let cleanId = baseId || `agent-${this.agents.length + 1}`;
+    if (this.agents.some(a => a.id === cleanId)) {
+      cleanId = `${cleanId}-${this.agents.length + 1}`;
+    }
+
     const caps = Array.isArray(capabilities)
       ? capabilities
       : String(capabilities || '').split(',').map(s => s.trim()).filter(Boolean);
 
     const newAgent = {
       id: cleanId,
-      name: name.trim(),
-      role: role.trim(),
+      name: (name || cleanId).trim(),
+      role: (role || 'Autonomous Agent').trim(),
       color: palette[this.agents.length % palette.length],
-      endpoint: `local://agents/${cleanId}`,
+      endpoint: (endpoint || `local://agents/${cleanId}`).trim(),
       capabilities: caps.length ? caps : ['custom-capability'],
-      desc: `${role.trim()} registered dynamically in the browser hub.`,
+      desc: `${(role || 'Agent').trim()} registered in the browser hub.`,
       status: 'Idle'
     };
     this.agents.push(newAgent);
@@ -145,6 +157,56 @@
     }));
     this.rpcHistory = frames;
     return { queue, frames };
+  }
+
+  async executeAgentTask(bot, task) {
+    const { provider, endpoint, model, apiKey } = this.llmConfig;
+    const systemPrompt = `You are ${bot.name} (${bot.role}). Capabilities: ${(bot.capabilities || []).join(', ')}. Answer concisely.`;
+
+    if (provider === 'gemini' && apiKey) {
+      const m = model || 'gemini-2.5-flash';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: `${systemPrompt}\n\nTask: ${task}` }] }]
+        })
+      });
+      if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response text.';
+      return { mode: 'live-gemini', text: text.trim() };
+    }
+
+    if (provider === 'openai-compatible' && endpoint) {
+      const base = endpoint.replace(/\/+$/, '');
+      const url = base.endsWith('/chat/completions') ? base : `${base}/chat/completions`;
+      const headers = { 'Content-Type': 'application/json' };
+      if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model: model || 'gpt-4o-mini',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: task }
+          ]
+        })
+      });
+      if (!res.ok) throw new Error(`Endpoint HTTP ${res.status}`);
+      const data = await res.json();
+      const text = data?.choices?.[0]?.message?.content || 'No response text.';
+      return { mode: 'live-openai-compatible', text: text.trim() };
+    }
+
+    // Local deterministic browser-native fallback
+    const caps = (bot.capabilities || []).join(', ');
+    return {
+      mode: 'local',
+      text: `[${bot.id}] Executed "${task}" via [${caps}].`
+    };
   }
 
   async discoverExternal(url) {
