@@ -1,5 +1,21 @@
- export async function computeManifestSha256(manifestObject) {
-  const canonical = JSON.stringify(manifestObject ?? {});
+ function canonicalizeValue(value) {
+  if (Array.isArray(value)) {
+    return value.map((item) => canonicalizeValue(item));
+  }
+  if (value && typeof value === 'object') {
+    const sorted = {};
+    Object.keys(value)
+      .sort()
+      .forEach((key) => {
+        sorted[key] = canonicalizeValue(value[key]);
+      });
+    return sorted;
+  }
+  return value;
+}
+
+export async function computeManifestSha256(manifestObject) {
+  const canonical = JSON.stringify(canonicalizeValue(manifestObject ?? {}));
   const encoder = new TextEncoder();
   const data = encoder.encode(canonical);
   const digest = await crypto.subtle.digest('SHA-256', data);
@@ -11,21 +27,22 @@ export function validateManifestStrict(manifest) {
   const errors = [];
   const warnings = [];
 
-  if (!manifest || typeof manifest !== 'object') {
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
     return {
       valid: false,
       score: 0,
       errors: [{ code: 'INVALID_MANIFEST_TYPE', message: 'Manifest must be a JSON object.' }],
-      warnings
+      warnings,
+      totalAgents: 0
     };
   }
 
-  if (!manifest.protocol || typeof manifest.protocol !== 'string') {
+  if (!manifest.protocol || typeof manifest.protocol !== 'string' || !manifest.protocol.trim()) {
     errors.push({ code: 'MISSING_PROTOCOL', message: 'Missing or invalid protocol field.' });
   }
 
   const versionValue = manifest.spec_version || manifest.version;
-  if (!versionValue || typeof versionValue !== 'string') {
+  if (!versionValue || typeof versionValue !== 'string' || !versionValue.trim()) {
     warnings.push('Missing spec_version / version field.');
   }
 
@@ -38,7 +55,7 @@ export function validateManifestStrict(manifest) {
 
     const seenIds = new Set();
     manifest.agents.forEach((agent, index) => {
-      if (!agent || typeof agent !== 'object') {
+      if (!agent || typeof agent !== 'object' || Array.isArray(agent)) {
         errors.push({ code: 'INVALID_AGENT_ENTRY', message: `Agent at index ${index} is not an object.` });
         return;
       }
@@ -55,7 +72,7 @@ export function validateManifestStrict(manifest) {
         warnings.push(`Agent ${agent.id || index} has a short or missing name.`);
       }
 
-      const endpoint = String(agent.endpoint || '');
+      const endpoint = String(agent.endpoint || '').trim();
       const validEndpoint = /^(https:\/\/|http:\/\/|local:\/\/)[a-z0-9._~:/?#[\]@!$&'()*+,;=-]+$/i.test(endpoint);
       if (!validEndpoint) {
         errors.push({ code: 'INVALID_ENDPOINT', message: `Invalid endpoint for ${agent.id || index}: ${endpoint}` });
@@ -67,8 +84,8 @@ export function validateManifestStrict(manifest) {
     });
   }
 
-  const penalty = errors.length * 25 + warnings.length * 5;
-  const score = Math.max(0, 100 - penalty);
+  const warningPenalty = warnings.length * 5;
+  const score = errors.length > 0 ? 0 : Math.max(0, 100 - warningPenalty);
 
   return {
     valid: errors.length === 0,
@@ -81,12 +98,19 @@ export function validateManifestStrict(manifest) {
 
 export function validateJsonRpcPayload(payload) {
   const issues = [];
-  if (!payload || typeof payload !== 'object') {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     return { valid: false, issues: ['Payload must be an object.'] };
   }
   if (payload.jsonrpc !== '2.0') issues.push('jsonrpc must be "2.0".');
   if (typeof payload.method !== 'string' || !payload.method.trim()) issues.push('method must be a non-empty string.');
-  if (!payload.params || typeof payload.params !== 'object') issues.push('params must be an object.');
-  if (payload.id === undefined || payload.id === null || payload.id === '') issues.push('id is required.');
+  if (!payload.params || typeof payload.params !== 'object' || Array.isArray(payload.params)) {
+    issues.push('params must be an object.');
+  }
+
+  const validId =
+    (typeof payload.id === 'string' && payload.id.trim().length > 0) ||
+    (typeof payload.id === 'number' && Number.isFinite(payload.id));
+  if (!validId) issues.push('id must be a non-empty string or finite number.');
+
   return { valid: issues.length === 0, issues };
 }
