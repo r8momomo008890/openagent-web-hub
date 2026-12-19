@@ -892,8 +892,29 @@
     });
 
     (async () => {
-      await runtime.init();
-      if (!runtime.agents.some(a => a.id === selectedId) && runtime.agents[0]) {
+      if (typeof runtime.init === 'function') {
+        await runtime.init();
+      } else if (typeof runtime.loadManifest === 'function') {
+        await runtime.loadManifest();
+      } else if (typeof runtime.load === 'function') {
+        await runtime.load();
+      } else if (!Array.isArray(runtime.agents) || runtime.agents.length === 0) {
+        try {
+          const res = await fetch('./agent-network.json');
+          if (res.ok) {
+            const manifest = await res.json();
+            if (typeof runtime.importManifest === 'function') {
+              runtime.importManifest(manifest);
+            } else if (Array.isArray(manifest.agents)) {
+              runtime.agents = manifest.agents.map(a => ({ status: 'Idle', color: '#38bdf8', ...a }));
+            }
+          }
+        } catch (err) {
+          pushDiag(`<span style="color:#f87171">Manifest load error: ${err.message}</span>`);
+        }
+      }
+
+      if (!runtime.agents?.some(a => a.id === selectedId) && runtime.agents?.[0]) {
         selectedId = runtime.agents[0].id;
       }
       renderAll();
