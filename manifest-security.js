@@ -1,4 +1,4 @@
-export async function computeManifestSha256(manifestObject) {
+ export async function computeManifestSha256(manifestObject) {
   const canonical = JSON.stringify(manifestObject ?? {});
   const encoder = new TextEncoder();
   const data = encoder.encode(canonical);
