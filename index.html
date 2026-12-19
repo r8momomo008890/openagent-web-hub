@@ -334,6 +334,7 @@
   <script type="module">
     import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
     import { OpenAgentRuntime } from './runtime.js';
+    import { computeManifestSha256, validateManifestStrict } from './manifest-security.js';
 
     const PARTNER_MANIFEST_URL = 'https://r8momomo008890.github.io/openagent-partner-demo/agent-network.json';
 
@@ -751,12 +752,21 @@
       requestAnimationFrame(positionMiniSitters);
     }
 
-    function runValidation() {
+    async function runValidation() {
       diagConsole.innerHTML = '';
       const res = runtime.validate();
+      const snapshot = {
+        protocol: runtime.protocol || 'openagent/0.1',
+        agents: runtime.agents || []
+      };
+      const strict = validateManifestStrict(snapshot);
+      const hash = await computeManifestSha256(snapshot);
+      const shortHash = `${hash.slice(0, 16)}...`;
+
       scorePill.textContent = `Protocol Score: ${res.score}%`;
       res.warnings.forEach(w => pushDiag(`Warning: ${w}`));
-      pushDiag(`Score: <b style="color:var(--emerald)">${res.score}%</b> | Agents: <b>${res.totalAgents}</b>`);
+      strict.errors.forEach(e => pushDiag(`<span style="color:#f87171">Error [${e.code}]: ${e.message}</span>`));
+      pushDiag(`Score: <b style="color:var(--emerald)">${res.score}%</b> | Agents: <b>${res.totalAgents}</b> | SHA-256: <code>${shortHash}</code>`);
     }
 
     async function discoverManifestUrl(url) {
@@ -771,6 +781,9 @@
       lastDiscovered = manifest;
       document.getElementById('importExtBtn').disabled = false;
       pushDiag(`Discovered <b>${manifest.network_name || url}</b> — HTTP ${res.status} OK (${elapsedMs}ms)`);
+      const hash = await computeManifestSha256(manifest);
+      const strict = validateManifestStrict(manifest);
+      pushDiag(`SHA-256: <code>${hash.slice(0, 16)}...</code> | Strict Valid: <b>${strict.valid}</b>`);
       if (discoverBtn) discoverBtn.dataset.lastManifest = url;
     }
 
@@ -783,16 +796,9 @@
     });
 
     document.getElementById('testInvalidBtn')?.addEventListener('click', () => {
-      const errors = [];
-      if (!INVALID_MANIFEST_FIXTURE.protocol) errors.push('MISSING_PROTOCOL');
-      const seenIds = new Set();
-      for (const agent of INVALID_MANIFEST_FIXTURE.agents || []) {
-        if (!agent.id || seenIds.has(agent.id)) errors.push('DUPLICATE_AGENT_ID');
-        seenIds.add(agent.id);
-        if (!/^(https?:\/\/|local:\/\/)/.test(agent.endpoint || '')) errors.push('INVALID_ENDPOINT');
-      }
-      const uniqueCodes = [...new Set(errors)];
-      const msg = `Invalid Manifest Check -> ${uniqueCodes.join(', ')}`;
+      const strict = validateManifestStrict(INVALID_MANIFEST_FIXTURE);
+      const codes = strict.errors.map(e => e.code);
+      const msg = `Invalid Manifest Check -> ${codes.join(', ') || 'NONE'}`;
       pushDiag(`<span style="color:var(--amber)">${msg}</span>`);
       pushTrace(`<span style="color:var(--amber)">${msg}</span>`);
     });
@@ -989,7 +995,7 @@
         selectedId = runtime.agents[0].id;
       }
       renderAll();
-      runValidation();
+      await runValidation();
       pushTrace('Runtime initialized. Ready for local &amp; live JSON-RPC 2.0 tasks.');
     })();
   </script>
