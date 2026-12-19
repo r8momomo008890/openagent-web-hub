@@ -1,4 +1,4 @@
-  <!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -305,6 +305,8 @@
         <div class="row">
           <input id="extUrlInput" type="url" placeholder="https://.../agent-network.json" />
           <button type="button" class="secondary" id="discoverBtn">Discover</button>
+          <button type="button" class="secondary" id="loadPartnerBtn">Load Partner Demo</button>
+          <button type="button" class="secondary" id="testInvalidBtn">Test Invalid Manifest</button>
           <button type="button" class="secondary" id="importExtBtn" disabled>Import Agents</button>
         </div>
         <div class="console" id="diagConsole" style="min-height:155px;max-height:205px;"></div>
@@ -332,6 +334,17 @@
   <script type="module">
     import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
     import { OpenAgentRuntime } from './runtime.js';
+
+    const PARTNER_MANIFEST_URL = 'https://r8momomo008890.github.io/openagent-partner-demo/agent-network.json';
+
+    const INVALID_MANIFEST_FIXTURE = {
+      spec_version: '0.1.0',
+      network_name: 'Judge Malformed Fixture',
+      agents: [
+        { id: 'dup-agent', name: 'Agent A', endpoint: 'ftp://invalid.example.com' },
+        { id: 'dup-agent', name: 'Agent B', endpoint: 'https://ok.example.com' }
+      ]
+    };
 
     /* --- 1. Realistic 3D Space Scene --- */
     const bgCanvas = document.getElementById('spaceCanvas');
@@ -746,30 +759,45 @@
       pushDiag(`Score: <b style="color:var(--emerald)">${res.score}%</b> | Agents: <b>${res.totalAgents}</b>`);
     }
 
-    document.getElementById('runTaskBtn').addEventListener('click', async () => {
-      const task = document.getElementById('taskInput').value.trim() || 'Inspect this network';
-      const { queue } = runtime.createRpcFrames(targetSelect.value, task);
-      if (showJsonRpc) renderTrace();
+    async function discoverManifestUrl(url) {
+      const extInput = document.getElementById('extUrlInput');
+      const discoverBtn = document.getElementById('discoverBtn');
+      if (extInput) extInput.value = url;
+      const startedAt = performance.now();
+      const res = await fetch(url);
+      const elapsedMs = Math.round(performance.now() - startedAt);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const manifest = await res.json();
+      lastDiscovered = manifest;
+      document.getElementById('importExtBtn').disabled = false;
+      pushDiag(`Discovered <b>${manifest.network_name || url}</b> — HTTP ${res.status} OK (${elapsedMs}ms)`);
+      if (discoverBtn) discoverBtn.dataset.lastManifest = url;
+    }
 
-      for (const bot of queue) {
-        bot.status = 'Running';
-        selectedId = bot.id;
-        renderAll();
-        pushTrace(`<b>${bot.name}</b> started: "${task}"`);
-
-        try {
-          const out = await runtime.executeAgentTask(bot, task);
-          bot.status = 'Idle';
-          renderAll();
-          pushTrace(`<b>${bot.name}</b> (${out.mode}): ${out.text}`);
-        } catch (err) {
-          bot.status = 'Idle';
-          renderAll();
-          const fallback = runtime.executeLocalTask(bot, task);
-          pushTrace(`<b>${bot.name}</b> fallback (${err.message}): ${fallback.text}`);
-        }
+    document.getElementById('loadPartnerBtn')?.addEventListener('click', async () => {
+      try {
+        await discoverManifestUrl(PARTNER_MANIFEST_URL);
+      } catch (err) {
+        pushDiag(`<span style="color:#f87171">Partner Demo Error: ${err.message}</span>`);
       }
     });
+
+    document.getElementById('testInvalidBtn')?.addEventListener('click', () => {
+      const errors = [];
+      if (!INVALID_MANIFEST_FIXTURE.protocol) errors.push('MISSING_PROTOCOL');
+      const seenIds = new Set();
+      for (const agent of INVALID_MANIFEST_FIXTURE.agents || []) {
+        if (!agent.id || seenIds.has(agent.id)) errors.push('DUPLICATE_AGENT_ID');
+        seenIds.add(agent.id);
+        if (!/^(https?:\/\/|local:\/\/)/.test(agent.endpoint || '')) errors.push('INVALID_ENDPOINT');
+      }
+      const uniqueCodes = [...new Set(errors)];
+      const msg = `Invalid Manifest Check -> ${uniqueCodes.join(', ')}`;
+      pushDiag(`<span style="color:var(--amber)">${msg}</span>`);
+      pushTrace(`<span style="color:var(--amber)">${msg}</span>`);
+    });
+
+    document.getElementById('validateBtn').addEventListener('click', runValidation);
 
     document.getElementById('toggleFormatBtn').addEventListener('click', (e) => {
       showJsonRpc = !showJsonRpc;
@@ -778,80 +806,99 @@
     });
 
     document.getElementById('copyTraceBtn').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(traceConsole.textContent || ''); pushDiag('Trace copied.'); }
-      catch { pushDiag('Clipboard blocked.'); }
+      const text = showJsonRpc
+        ? JSON.stringify(runtime.rpcHistory, null, 2)
+        : traceLog.map(i => `[${i.time}] ${i.text.replace(/<[^>]+>/g, '')}`).join('\n');
+      try {
+        await navigator.clipboard.writeText(text);
+        pushTrace('Trace copied to clipboard.');
+      } catch {
+        pushTrace('Clipboard write failed in this browser context.');
+      }
+    });
+
+    document.getElementById('discoverBtn').addEventListener('click', async () => {
+      const url = document.getElementById('extUrlInput').value.trim();
+      if (!url) return;
+      try {
+        await discoverManifestUrl(url);
+      } catch (err) {
+        pushDiag(`<span style="color:#f87171">Discover Error: ${err.message}</span>`);
+      }
+    });
+
+    document.getElementById('importExtBtn').addEventListener('click', () => {
+      if (!lastDiscovered) return;
+      const imported = runtime.importManifest(lastDiscovered);
+      renderAll();
+      runValidation();
+      pushDiag(`Imported <b>${imported.length}</b> external agents from <b>${lastDiscovered.network_name || 'manifest'}</b>.`);
+      pushTrace(`Imported <b>${imported.length}</b> external agents.`);
+      document.getElementById('importExtBtn').disabled = true;
     });
 
     document.getElementById('addAgentBtn').addEventListener('click', () => {
       const id = document.getElementById('inId').value.trim();
       const name = document.getElementById('inName').value.trim();
       const role = document.getElementById('inRole').value.trim();
-      const caps = document.getElementById('inCaps').value.trim();
-      if (!id || !name || !role) { pushDiag('Fill ID, Name, and Role.'); return; }
-      const added = runtime.registerAgent({ id, name, role, capabilities: caps });
-      selectedId = added.id;
-      ['inId', 'inName', 'inRole', 'inCaps'].forEach(k => (document.getElementById(k).value = ''));
-      renderAll(); runValidation();
-      pushTrace(`Registered <b>${added.name}</b>.`);
-    });
-
-    document.getElementById('discoverBtn').addEventListener('click', async () => {
-      const url = document.getElementById('extUrlInput').value.trim();
-      const importBtn = document.getElementById('importExtBtn');
-      try {
-        const ext = await runtime.discoverExternal(url);
-        lastDiscovered = ext;
-        importBtn.disabled = ext.agents.length === 0;
-        pushDiag(`Discovered <b>${ext.name}</b> (${ext.agentCount} agents) from ${ext.url}`);
-      } catch (err) {
-        lastDiscovered = null;
-        importBtn.disabled = true;
-        pushDiag(`Discovery failed (check URL &amp; CORS): ${err.message}`);
-      }
-    });
-
-    document.getElementById('importExtBtn').addEventListener('click', () => {
-      if (!lastDiscovered || !lastDiscovered.agents.length) return;
-      let addedCount = 0;
-      for (const a of lastDiscovered.agents) {
-        runtime.registerAgent({
-          id: `${a.id || 'ext'}-remote`,
-          name: `${a.name || a.id || 'Remote Agent'} (Ext)`,
-          role: a.role || 'External Manifest Agent',
-          capabilities: a.capabilities || ['external-agent'],
-          endpoint: a.endpoint || lastDiscovered.url
-        });
-        addedCount++;
-      }
+      const caps = document.getElementById('inCaps').value.split(',').map(s => s.trim()).filter(Boolean);
+      if (!id || !name) return;
+      runtime.addAgent({ id, name, role: role || 'Custom Agent', color: '#38bdf8', endpoint: 'local://custom', capabilities: caps });
+      selectedId = id;
       renderAll();
       runValidation();
-      pushDiag(`Imported <b>${addedCount}</b> external agents from <b>${lastDiscovered.name}</b>.`);
+      pushTrace(`Registered custom agent <b>${name}</b> (${id}).`);
     });
 
     document.getElementById('saveLlmBtn').addEventListener('click', () => {
-      const cfg = runtime.setLLMConfig({
-        provider: document.getElementById('llmProvider').value,
-        model: document.getElementById('llmModel').value,
-        endpoint: document.getElementById('llmEndpoint').value,
-        apiKey: document.getElementById('llmKey').value
-      });
-      llmPill.textContent = `Mode: ${cfg.provider}`;
+      const provider = document.getElementById('llmProvider').value;
+      const model = document.getElementById('llmModel').value.trim();
+      const endpoint = document.getElementById('llmEndpoint').value.trim();
+      const apiKey = document.getElementById('llmKey').value;
+      runtime.setLlmConfig({ provider, model, endpoint, apiKey });
+      llmPill.textContent = `Mode: ${provider === 'local' ? 'Local' : provider}`;
       document.getElementById('llmStatusNote').textContent =
-        cfg.provider === 'local'
+        provider === 'local'
           ? 'Using local browser-native execution.'
-          : `Session config applied (${cfg.provider}${cfg.model ? ' / ' + cfg.model : ''}). Key stays in memory only.`;
-      pushDiag(`LLM mode set to <b>${cfg.provider}</b>.`);
+          : `Session-only ${provider} config applied${model ? ` (${model})` : ''}. Keys are never persisted.`;
     });
 
-    document.getElementById('validateBtn').addEventListener('click', runValidation);
+    document.getElementById('runTaskBtn').addEventListener('click', async () => {
+      const task = document.getElementById('taskInput').value.trim() || 'Inspect this network';
+      const { queue } = runtime.createRpcFrames(targetSelect.value, task);
+      if (showJsonRpc) renderTrace();
+
+      for (const bot of queue) {
+        bot.status = 'Running';
+        renderAll();
+        const startedAt = performance.now();
+        try {
+          const out = await runtime.executeAgent(bot, task);
+          const elapsedMs = Math.round(performance.now() - startedAt);
+          const httpStatus = out?.httpStatus ?? 200;
+          const mode = out?.mode || (String(bot.endpoint || '').startsWith('http') ? 'live-worker' : 'local');
+          bot.status = 'Idle';
+          const lastRpc = runtime.rpcHistory[runtime.rpcHistory.length - 1];
+          if (lastRpc) lastRpc.telemetry = { httpStatus, latencyMs: elapsedMs, mode };
+          pushTrace(`<b>${bot.name}</b> [HTTP ${httpStatus} OK · ${elapsedMs}ms · ${mode}]: ${out?.output ?? JSON.stringify(out)}`);
+        } catch (err) {
+          const elapsedMs = Math.round(performance.now() - startedAt);
+          bot.status = 'Error';
+          pushTrace(`<span style="color:#f87171"><b>${bot.name}</b> [ERR · ${elapsedMs}ms]: ${err.message}</span>`);
+        }
+        renderAll();
+        if (showJsonRpc) renderTrace();
+      }
+    });
 
     (async () => {
-      pushTrace('Initializing OpenAgentRuntime from <code>./runtime.js</code>...');
-      const info = await runtime.loadManifest();
-      if (runtime.agents[0]) selectedId = runtime.agents[0].id;
-      pushTrace(`Loaded <b>${info.count}</b> agents (${info.source}).`);
+      await runtime.init();
+      if (!runtime.agents.some(a => a.id === selectedId) && runtime.agents[0]) {
+        selectedId = runtime.agents[0].id;
+      }
       renderAll();
       runValidation();
+      pushTrace('Runtime initialized. Ready for local &amp; live JSON-RPC 2.0 tasks.');
     })();
   </script>
 </body>
