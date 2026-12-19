@@ -12,6 +12,8 @@ A zero-key, browser-native runtime for discovering, validating, importing, and e
 
 ## Architecture Overview
 
+```text
+
     [Primary Manifest] --+
                          +--> Manifest Verifier (Score: 100% + SHA-256) --> 3D Space Directory & Fleet
     [Partner Manifest] --+                 |                                        |
@@ -27,6 +29,8 @@ A zero-key, browser-native runtime for discovering, validating, importing, and e
                                                                  +--------------v-------------------+
                                                                                 v
                                                                 Activity Log / JSON-RPC View / Copy Trace
+
+```
 
 ## Key Capabilities
 
