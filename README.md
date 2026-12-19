@@ -86,7 +86,7 @@ Place an `agent-network.json` file at the root of any public HTTPS site or GitHu
       "name": "My First Agent",
       "role": "Describes what this agent does.",
       "color": "#38bdf8",
-      "endpoint": "endpoint": "https://your-worker.example.com",
+      "endpoint": "https://your-worker.example.com",
       "capabilities": ["summarize", "route"]
     }
   ]
