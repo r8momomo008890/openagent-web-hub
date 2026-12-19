@@ -236,12 +236,10 @@ export class OpenAgentRuntime {
   }
 
   async executeAgentTask(bot, task) {
-    // 1. Live HTTP/JSON-RPC 2.0 execution for remote agents
     if (bot.endpoint && /^https?:\/\//i.test(bot.endpoint)) {
       return await this.executeRemoteRpc(bot, task);
     }
 
-    // 2. Optional user-provided LLM execution
     const { provider, endpoint, model, apiKey } = this.llmConfig;
     const systemPrompt = `You are ${bot.name} (${bot.role}). Capabilities: ${(bot.capabilities || []).join(', ')}. Answer concisely.`;
 
@@ -283,7 +281,6 @@ export class OpenAgentRuntime {
       return { mode: 'live-openai-compatible', text: text.trim() };
     }
 
-    // 3. Browser-native local execution
     return this.executeLocalTask(bot, task);
   }
 
