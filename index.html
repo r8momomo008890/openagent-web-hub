@@ -829,12 +829,45 @@
 
     document.getElementById('importExtBtn').addEventListener('click', () => {
       if (!lastDiscovered) return;
-      const imported = runtime.importManifest(lastDiscovered);
-      renderAll();
-      runValidation();
-      pushDiag(`Imported <b>${imported.length}</b> external agents from <b>${lastDiscovered.network_name || 'manifest'}</b>.`);
-      pushTrace(`Imported <b>${imported.length}</b> external agents.`);
-      document.getElementById('importExtBtn').disabled = true;
+      try {
+        let imported = [];
+
+        if (typeof runtime.importManifest === 'function') {
+          const res = runtime.importManifest(lastDiscovered);
+          imported = Array.isArray(res) ? res : (res?.imported || lastDiscovered.agents || []);
+        } else if (typeof runtime.importAgents === 'function') {
+          const res = runtime.importAgents(lastDiscovered);
+          imported = Array.isArray(res) ? res : (res?.imported || lastDiscovered.agents || []);
+        } else {
+          const incoming = Array.isArray(lastDiscovered.agents) ? lastDiscovered.agents : [];
+          const existingIds = new Set((runtime.agents || []).map(a => a.id));
+          for (const a of incoming) {
+            if (!a || !a.id || existingIds.has(a.id)) continue;
+            const agentObj = {
+              status: 'Idle',
+              color: a.color || '#a78bfa',
+              desc: a.desc || a.description || a.role || 'External agent',
+              capabilities: Array.isArray(a.capabilities) ? a.capabilities : [],
+              ...a
+            };
+            if (typeof runtime.addAgent === 'function') {
+              runtime.addAgent(agentObj);
+            } else {
+              runtime.agents.push(agentObj);
+            }
+            existingIds.add(a.id);
+            imported.push(agentObj);
+          }
+        }
+
+        renderAll();
+        runValidation();
+        pushDiag(`Imported <b>${imported.length}</b> external agents from <b>${lastDiscovered.network_name || 'manifest'}</b>.`);
+        pushTrace(`Imported <b>${imported.length}</b> external agents.`);
+        document.getElementById('importExtBtn').disabled = true;
+      } catch (err) {
+        pushDiag(`<span style="color:#f87171">Import Error: ${err.message}</span>`);
+      }
     });
 
     document.getElementById('addAgentBtn').addEventListener('click', () => {
