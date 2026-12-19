@@ -14,7 +14,6 @@ A zero-key, browser-native runtime for discovering, validating, importing, and e
 
 ## Architecture Overview
 
-```text
 [Primary Manifest] ──┐
                      ├──▶ Manifest Verifier (Score: 100%) ──▶ 3D Space Directory & Fleet
 [Partner Manifest] ──┘                 │                                   │
@@ -29,3 +28,68 @@ A zero-key, browser-native runtime for discovering, validating, importing, and e
                                                         └──────────────┬───────────────────┘
                                                                        ▼
                                                        Activity Log / JSON-RPC View / Copy Trace
+
+---
+
+## Key Capabilities
+
+- **Live Remote HTTP/JSON-RPC 2.0 Execution:** Remote agents with `http://` or `https://` endpoints execute real `POST` JSON-RPC 2.0 requests (`agent.execute`) and surface explicit HTTP/RPC errors instead of silently falling back to local responses.
+- **Manifest Diagnostics & Protocol Score:** Validates `agent-network.json` schemas, required fields, endpoints, and capability declarations with a live readiness score (`Protocol Score: 100%`).
+- **Strict Validation Error Codes:** `validateManifestObject()` explicitly rejects malformed manifests with structured codes:
+  - `MISSING_PROTOCOL` — missing or invalid `protocol` field
+  - `INVALID_ENDPOINT` — endpoint is not `https://`, `http://`, or `local://`
+  - `DUPLICATE_AGENT_ID` — duplicate or missing agent identifiers
+- **Cross-Site Discovery & Import:** Fetches external `agent-network.json` manifests over HTTPS, previews remote agents, and imports them into the active session with collision-safe IDs (`*-remote`).
+- **Dynamic Fleet Registration:** Register custom agent nodes live (`+ Add Agent`) and test routing immediately without reloading.
+- **Zero-Key Local Mode & Security Boundaries:** Runs locally in the browser with no required credentials. Optional LLM provider settings (Gemini / OpenAI-compatible) are session-only and never persisted to the repository.
+
+---
+
+## Judge Verification (Quick Test)
+
+You can verify all core criteria in under 60 seconds:
+
+1. **External Discovery & Exact State Match:**
+   - Open the [Live Demo](https://r8momomo008890.github.io/openagent-web-hub/).
+   - In **Manifest Diagnostics & External Discovery**, paste:
+     `https://r8momomo008890.github.io/openagent-partner-demo/agent-network.json`
+   - Click **Discover**, then click **Import Agents** once.
+   - **Expected Result:** `5 Agents Ready`, `Protocol Score: 100%`, and `Imported 2 external agents from Partner Security & Docs Network.` (`partner-auditor-remote`, `partner-summarizer-remote`).
+
+2. **Live HTTP/JSON-RPC Execution (Not Mocked):**
+   - Keep `Auto-Route (All Agents)` selected and click **Run Task**.
+   - **Expected Result:** The 3 local agents run in `local` mode, while the 2 imported remote agents execute live `POST` calls to the Cloudflare Worker and return:
+     - `"ok": true`
+     - `"mode": "live-worker"`
+     - Live server `timestamp` and `output`
+   - Switch to **JSON-RPC View** to inspect the full JSON-RPC 2.0 request framing.
+
+3. **Manifest Error Validation:**
+   - `runtime.js` exports `validateManifestObject(manifest)`, which returns structured errors for invalid manifests (`MISSING_PROTOCOL`, `INVALID_ENDPOINT`, `DUPLICATE_AGENT_ID`).
+   - Invalid remote URLs or failing HTTP/RPC endpoints throw explicit error messages in the Activity Log rather than failing silently.
+
+---
+
+## For Developers: Make Any Website Agentic in 2 Minutes
+
+Place an `agent-network.json` file at the root of any public HTTPS site or GitHub Pages repository:
+
+```json
+{
+  "spec_version": "0.1.0",
+  "network_name": "My Agent Network",
+  "description": "Lightweight browser-native and remote agents.",
+  "license": "MIT",
+  "protocol": "jsonrpc-2.0",
+  "capabilities": ["discovery"],
+  "agents": [
+    {
+      "id": "my-agent",
+      "name": "My First Agent",
+      "role": "Describes what this agent does.",
+      "color": "#38bdf8",
+      "endpoint": "[https://your-worker.example.com](https://your-worker.example.com)",
+      "capabilities": ["summarize", "route"]
+    }
+  ]
+}
