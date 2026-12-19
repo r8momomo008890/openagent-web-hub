@@ -1,7 +1,8 @@
  /**
  * OpenAgent Web Hub — Browser-Native Agent Runtime
- * Supports: Manifest loading, schema validation, JSON-RPC 2.0 framing,
- * local execution, optional live LLM calls (Gemini / OpenAI-compatible),
+ * Supports: Manifest loading, schema validation (with error codes),
+ * JSON-RPC 2.0 framing & live HTTP execution, local execution,
+ * optional live LLM calls (Gemini / OpenAI-compatible),
  * dynamic registration, and external agentic manifest discovery/import.
  */
 
@@ -82,23 +83,50 @@ export class OpenAgentRuntime {
     }
   }
 
+  validateManifestObject(manifest) {
+    const errors = [];
+    if (!manifest || typeof manifest !== 'object') {
+      return { valid: false, errors: [{ code: 'INVALID_MANIFEST', message: 'Manifest must be a valid JSON object.' }] };
+    }
+    if (!manifest.protocol || typeof manifest.protocol !== 'string') {
+      errors.push({ code: 'MISSING_PROTOCOL', message: 'Missing required "protocol" field (e.g., "jsonrpc-2.0").' });
+    }
+    const agents = Array.isArray(manifest.agents) ? manifest.agents : [];
+    const seen = new Set();
+    for (const a of agents) {
+      if (!a.id || seen.has(a.id)) {
+        errors.push({ code: 'DUPLICATE_AGENT_ID', message: `Duplicate or missing agent ID: ${a.id}` });
+      }
+      seen.add(a.id);
+      if (!a.endpoint || (!/^https?:\/\//.test(a.endpoint) && !a.endpoint.startsWith('local://'))) {
+        errors.push({ code: 'INVALID_ENDPOINT', message: `Invalid endpoint for agent "${a.id}": ${a.endpoint}` });
+      }
+    }
+    return { valid: errors.length === 0, errors };
+  }
+
   validate() {
     let score = 100;
     const warnings = [];
     const uniqueIds = new Set(this.agents.map(a => a.id)).size === this.agents.length;
     const validFields = this.agents.every(a => a.id && a.name && a.role && a.endpoint);
     const validCaps = this.agents.every(a => Array.isArray(a.capabilities) && a.capabilities.length > 0);
+    const validEndpoints = this.agents.every(
+      a => typeof a.endpoint === 'string' && (/^https?:\/\//.test(a.endpoint) || a.endpoint.startsWith('local://'))
+    );
 
-    if (!uniqueIds) { score -= 30; warnings.push('Duplicate agent IDs detected.'); }
-    if (!validFields) { score -= 25; warnings.push('Missing required agent metadata fields.'); }
-    if (!validCaps) { score -= 15; warnings.push('One or more agents lack capabilities.'); }
-    if (this.agents.length < 2) { score -= 15; warnings.push('Fleet has fewer than 2 agents.'); }
+    if (!uniqueIds) { score -= 30; warnings.push('DUPLICATE_AGENT_ID: Duplicate agent IDs detected.'); }
+    if (!validFields) { score -= 25; warnings.push('MISSING_FIELDS: Missing required agent metadata fields.'); }
+    if (!validEndpoints) { score -= 20; warnings.push('INVALID_ENDPOINT: One or more agents have invalid endpoints.'); }
+    if (!validCaps) { score -= 15; warnings.push('MISSING_CAPABILITIES: One or more agents lack capabilities.'); }
+    if (this.agents.length < 2) { score -= 15; warnings.push('FLEET_TOO_SMALL: Fleet has fewer than 2 agents.'); }
 
     return {
       score: Math.max(0, score),
       totalAgents: this.agents.length,
       uniqueIds,
       validFields,
+      validEndpoints,
       validCaps,
       warnings
     };
@@ -167,7 +195,53 @@ export class OpenAgentRuntime {
     };
   }
 
+  async executeRemoteRpc(bot, task) {
+    const rpcRequest = {
+      jsonrpc: '2.0',
+      id: Date.now(),
+      method: 'agent.execute',
+      params: {
+        agentId: bot.id,
+        task,
+        capabilities: bot.capabilities || []
+      }
+    };
+
+    const res = await fetch(bot.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(rpcRequest)
+    });
+
+    if (!res.ok) {
+      throw new Error(`Remote RPC HTTP ${res.status} (${bot.endpoint})`);
+    }
+
+    const data = await res.json();
+    if (data.error) {
+      throw new Error(`JSON-RPC Error ${data.error.code || ''}: ${data.error.message || 'Unknown error'}`);
+    }
+
+    const resultText =
+      typeof data.result === 'string'
+        ? data.result
+        : JSON.stringify(data.result, null, 2);
+
+    return {
+      mode: 'live-jsonrpc',
+      endpoint: bot.endpoint,
+      raw: data,
+      text: `[${bot.id} @ live-jsonrpc] ${resultText}`
+    };
+  }
+
   async executeAgentTask(bot, task) {
+    // 1. Live HTTP/JSON-RPC 2.0 execution for remote agents
+    if (bot.endpoint && /^https?:\/\//i.test(bot.endpoint)) {
+      return await this.executeRemoteRpc(bot, task);
+    }
+
+    // 2. Optional user-provided LLM execution
     const { provider, endpoint, model, apiKey } = this.llmConfig;
     const systemPrompt = `You are ${bot.name} (${bot.role}). Capabilities: ${(bot.capabilities || []).join(', ')}. Answer concisely.`;
 
@@ -209,6 +283,7 @@ export class OpenAgentRuntime {
       return { mode: 'live-openai-compatible', text: text.trim() };
     }
 
+    // 3. Browser-native local execution
     return this.executeLocalTask(bot, task);
   }
 
