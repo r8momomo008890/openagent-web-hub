@@ -1,1002 +1,386 @@
- <!DOCTYPE html>
+ <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenAgent Web Hub — 3D Agentic Runtime</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpenAgent Web Hub — JSON-RPC 2.0 Runtime</title>
+  <link rel="agent-manifest" href="./agent-manifest.json" />
   <style>
     :root {
-      --bg: #02050c;
-      --panel: rgba(7, 13, 28, 0.56);
-      --card: rgba(6, 12, 26, 0.68);
-      --console-bg: rgba(3, 7, 16, 0.80);
-      --border: rgba(125, 211, 252, 0.30);
-      --text: #f8fafc;
-      --muted: #e2e8f0;
-      --cyan: #38bdf8;
-      --violet: #a78bfa;
-      --emerald: #34d399;
-      --amber: #fbbf24;
+      color-scheme: dark;
+      --bg: #070b14;
+      --panel: #111827;
+      --panel-2: #0f172a;
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --warn: #f59e0b;
+      --danger: #f87171;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    * { box-sizing: border-box; }
     body {
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: radial-gradient(circle at 20% 15%, rgba(14, 165, 233, 0.08), transparent 45%),
-                  radial-gradient(circle at 82% 75%, rgba(139, 92, 246, 0.09), transparent 50%),
-                  var(--bg);
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #0f172a 0%, var(--bg) 55%);
       color: var(--text);
       min-height: 100vh;
-      padding: 20px;
-      position: relative;
-      overflow-x: hidden;
     }
-    #spaceCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
-    }
-    #ledgeBotsOverlay {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 20;
-      pointer-events: none;
-    }
-    .app {
-      max-width: 1160px;
+
+    .container {
+      max-width: 1100px;
       margin: 0 auto;
-      position: relative;
-      z-index: 1;
+      padding: 24px 16px 48px;
     }
+
     header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      padding: 16px 22px;
-      border-radius: 18px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      margin-bottom: 18px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
     }
-    .brand-title { font-size: 1.4rem; font-weight: 800; letter-spacing: 0.2px; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
-    .brand-sub { font-size: 0.85rem; color: var(--muted); margin-top: 2px; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
-    .pills { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .pill {
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       padding: 6px 12px;
       border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      background: rgba(56, 189, 248, 0.16);
-      color: var(--cyan);
-      border: 1px solid rgba(56, 189, 248, 0.36);
-      backdrop-filter: blur(6px);
-    }
-    .pill.ok {
-      background: rgba(52, 211, 153, 0.16);
-      color: var(--emerald);
-      border-color: rgba(52, 211, 153, 0.36);
-    }
-    .layout {
-      display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      gap: 18px;
-    }
-    @media (max-width: 940px) { .layout { grid-template-columns: 1fr; } }
-    .panel {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px 20px;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
-    }
-    .panel-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 6px;
-    }
-    .panel-head h2 { font-size: 1.1rem; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
-    .desc { font-size: 0.84rem; color: var(--muted); margin-bottom: 14px; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
-    .agent-cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
-    }
-    .agent-card {
-      background: var(--card);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      border-radius: 14px;
-      padding: 14px;
-      cursor: pointer;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
-    }
-    .agent-card:hover { transform: translateY(-3px); border-color: var(--cyan); background: rgba(12, 24, 48, 0.76); }
-    .agent-card.selected { border-color: var(--emerald); box-shadow: 0 0 22px rgba(52, 211, 153, 0.2); background: rgba(10, 32, 42, 0.74); }
-    .agent-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 10px currentColor; }
-    .agent-name { font-weight: 700; font-size: 0.95rem; }
-    .agent-id { font-family: monospace; font-size: 0.74rem; color: var(--cyan); margin-top: 4px; }
-    .agent-role { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
-    .status-chip {
-      display: inline-block;
-      margin-top: 10px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: rgba(52, 211, 153, 0.18);
-      color: var(--emerald);
-    }
-    .status-chip.busy { background: rgba(251, 191, 36, 0.22); color: var(--amber); }
-    .detail-box {
-      margin-top: 14px;
-      padding: 13px 14px;
-      border-radius: 14px;
-      background: var(--console-bg);
-      border: 1px solid rgba(125, 211, 252, 0.24);
-      font-size: 0.85rem;
-      line-height: 1.5;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .tag {
-      font-family: monospace;
-      font-size: 0.73rem;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: rgba(167, 139, 250, 0.20);
-      color: #f3e8ff;
-      border: 1px solid rgba(167, 139, 250, 0.35);
-    }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-    input, select, button {
-      border-radius: 10px;
-      border: 1px solid rgba(125, 211, 252, 0.28);
-      font-size: 0.88rem;
-      padding: 10px 12px;
-    }
-    input, select {
-      flex: 1;
-      min-width: 150px;
-      background: rgba(4, 10, 22, 0.78);
-      color: var(--text);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-    }
-    button.primary {
-      background: linear-gradient(135deg, var(--cyan), var(--violet));
-      color: #050b18;
-      font-weight: 800;
-      border: none;
-      cursor: pointer;
-    }
-    button.primary:hover { filter: brightness(1.08); }
-    button.secondary {
-      background: rgba(10, 19, 38, 0.72);
-      color: var(--text);
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: var(--accent-2);
+      font-size: 0.82rem;
       font-weight: 600;
-      cursor: pointer;
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
     }
-    button.secondary:hover:not(:disabled) { border-color: var(--cyan); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .console {
-      background: var(--console-bg);
-      border: 1px solid rgba(125, 211, 252, 0.24);
-      border-radius: 12px;
-      padding: 13px;
-      font-family: monospace;
-      font-size: 0.8rem;
-      min-height: 225px;
-      max-height: 310px;
-      overflow-y: auto;
-      line-height: 1.55;
-      white-space: pre-wrap;
-      word-break: break-word;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-    .log-entry { margin-bottom: 6px; color: #f1f5f9; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
-    .log-time { color: var(--cyan); }
-    .lower {
+
+    .grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 18px;
-      margin-top: 18px;
+      gap: 16px;
     }
-    @media (max-width: 940px) { .lower { grid-template-columns: 1fr; } }
-    .stack { display: grid; gap: 10px; }
-    .note { font-size: 0.76rem; color: var(--muted); text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: #f8fafc;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 10px 0 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: var(--panel-2);
+      color: var(--text);
+    }
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      border-color: transparent;
+      color: #04111f;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .agent-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .agent-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .agent-item strong {
+      display: block;
+      font-size: 0.92rem;
+    }
+    .agent-item span {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .output {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #050810;
+      border: 1px solid var(--border);
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      max-height: 300px;
+      overflow: auto;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .status.ok { color: var(--accent-2); }
+    .status.err { color: var(--danger); }
   </style>
 </head>
 <body>
-  <canvas id="spaceCanvas"></canvas>
-  <canvas id="ledgeBotsOverlay"></canvas>
-
-  <div class="app">
+  <div class="container">
     <header>
-      <div>
-        <div class="brand-title">OpenAgent Web Hub</div>
-        <div class="brand-sub">3D Space Directory, Manifest Verifier &amp; Live JSON-RPC Agent Runtime</div>
+      <div class="brand">
+        <h1>OpenAgent Web Hub</h1>
+        <p>Browser-native open agentic web directory, manifest verifier &amp; JSON-RPC 2.0 runtime</p>
       </div>
-      <div class="pills">
-        <span class="pill" id="fleetPill">Loading agents...</span>
-        <span class="pill ok" id="scorePill">Protocol Score: --%</span>
-        <span class="pill" id="llmPill">Mode: Local</span>
-      </div>
+      <div class="badge" id="statusBadge">Loading manifest...</div>
     </header>
 
-    <div class="layout">
-      <section class="panel" id="fleetPanel">
-        <div class="panel-head">
-          <h2>Active Agent Fleet</h2>
-          <button type="button" class="secondary" id="validateBtn">Validate Manifest</button>
-        </div>
-        <p class="desc">Click any agent card to inspect its schemas/capabilities and highlight its mini 3D bot on the ledge.</p>
+    <div class="grid">
+      <section class="card">
+        <h2>BYOK LLM Router &amp; Task Runner</h2>
 
-        <div class="agent-cards" id="agentCards"></div>
-
-        <div class="detail-box">
+        <div class="row">
           <div>
-            <strong>Selected Agent:</strong> <span id="selName">-</span>
-            <span id="selId" style="font-family:monospace;color:var(--cyan);font-size:0.78rem;"></span>
+            <label for="providerSelect">Provider</label>
+            <select id="providerSelect">
+              <option value="otari">Otari</option>
+              <option value="openai" selected>OpenAI</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="gemini">Gemini</option>
+              <option value="anthropic">Anthropic</option>
+              <option value="groq">Groq</option>
+              <option value="deepseek">DeepSeek</option>
+            </select>
           </div>
-          <div id="selDesc" style="color:var(--muted);margin-top:4px;">-</div>
-          <div style="margin-top:6px;font-size:0.78rem;color:var(--cyan);">
-            Endpoint: <span id="selEndpoint">-</span>
+          <div>
+            <label for="modelInput">Model (optional)</label>
+            <input id="modelInput" type="text" placeholder="Auto default per provider" />
           </div>
-          <div class="tags" id="selCaps"></div>
         </div>
+
+        <label for="apiKeyInput">API Key (stored in memory only)</label>
+        <input
+          id="apiKeyInput"
+          type="password"
+          autocomplete="off"
+          placeholder="sk-... or provider API key"
+          data-agent-check="api-key"
+        />
+
+        <label for="taskInput">Task / Message</label>
+        <textarea
+          id="taskInput"
+          placeholder="Ask coordinator to discover agents or summarize a task..."
+          data-agent-check="input"
+        ></textarea>
+
+        <div class="actions">
+          <button id="runTaskBtn" class="primary" type="button" data-agent-check="send">Run Task</button>
+          <button id="copyTraceBtn" type="button">Copy Trace</button>
+          <button id="exportTraceBtn" type="button">Export Trace (JSON)</button>
+        </div>
+
+        <div id="runStatus" class="status">Ready.</div>
+        <div id="chatOutput" class="output" aria-live="polite">No response yet.</div>
       </section>
 
-      <section class="panel" id="runnerPanel">
-        <div class="panel-head">
-          <h2>Live Task Execution &amp; Trace</h2>
-          <div style="display:flex;gap:8px;">
-            <button type="button" class="secondary" id="copyTraceBtn">Copy Trace</button>
-            <button type="button" class="secondary" id="toggleFormatBtn">JSON-RPC View</button>
+      <section class="card">
+        <h2>Published Agents</h2>
+        <div id="agentList" class="agent-list">
+          <div class="agent-item">
+            <strong>Loading agents...</strong>
+            <span>Fetching ./agent-manifest.json and ./agent-network.json</span>
           </div>
         </div>
-        <p class="desc">Execute tasks via <code>runtime.js</code> with JSON-RPC 2.0 framing.</p>
 
-        <div class="row">
-          <select id="targetSelect"></select>
-          <input id="taskInput" type="text" value="Inspect this network and summarize capabilities" placeholder="Enter task..." />
-          <button type="button" class="primary" id="runTaskBtn">Run Task</button>
-        </div>
-
-        <div class="console" id="traceConsole"></div>
+        <h2 style="margin-top: 16px;">Latest JSON-RPC 2.0 Trace</h2>
+        <div id="traceOutput" class="output">{}</div>
       </section>
     </div>
-
-    <div class="lower">
-      <section class="panel">
-        <div class="panel-head"><h2>Register New Agent</h2></div>
-        <p class="desc">Add a custom agent node live and test routing immediately.</p>
-        <div class="stack">
-          <input id="inId" type="text" placeholder="Agent ID (e.g., security-auditor)" />
-          <input id="inName" type="text" placeholder="Agent Name (e.g., Auditor Bot)" />
-          <input id="inRole" type="text" placeholder="Role (e.g., Manifest &amp; Endpoint Verifier)" />
-          <input id="inCaps" type="text" placeholder="Capabilities separated by commas (e.g., verify, audit)" />
-          <button type="button" class="primary" id="addAgentBtn">+ Add Agent</button>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-head"><h2>Manifest Diagnostics &amp; External Discovery</h2></div>
-        <p class="desc">Checks <code>./agent-network.json</code> or inspects/imports an external agentic manifest URL.</p>
-        <div class="row">
-          <input id="extUrlInput" type="url" placeholder="https://.../agent-network.json" />
-          <button type="button" class="secondary" id="discoverBtn">Discover</button>
-          <button type="button" class="secondary" id="loadPartnerBtn">Load Partner Demo</button>
-          <button type="button" class="secondary" id="testInvalidBtn">Test Invalid Manifest</button>
-          <button type="button" class="secondary" id="importExtBtn" disabled>Import Agents</button>
-        </div>
-        <div class="console" id="diagConsole" style="min-height:155px;max-height:205px;"></div>
-      </section>
-    </div>
-
-    <section class="panel" style="margin-top:18px;">
-      <div class="panel-head"><h2>Optional LLM &amp; Key Configuration</h2></div>
-      <p class="desc">Optional session-only settings for user-provided LLM providers. Keys are never persisted to the repository.</p>
-      <div class="row">
-        <select id="llmProvider">
-          <option value="local">Local / Client-Side Mode</option>
-          <option value="gemini">Gemini (User Key)</option>
-          <option value="openai-compatible">OpenAI-Compatible Endpoint</option>
-        </select>
-        <input id="llmModel" type="text" placeholder="Model (optional, e.g., gemini-2.5-flash)" />
-        <input id="llmEndpoint" type="text" placeholder="Endpoint URL (optional)" />
-        <input id="llmKey" type="password" placeholder="API Key (optional, session only)" />
-        <button type="button" class="secondary" id="saveLlmBtn">Apply Settings</button>
-      </div>
-      <div class="note" id="llmStatusNote">Using local browser-native execution.</div>
-    </section>
   </div>
 
-  <script type="module">
-    import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-    import { OpenAgentRuntime } from './runtime.js';
-    import { computeManifestSha256, validateManifestStrict } from './manifest-security.js';
+  <script src="./runtime.js"></script>
+  <script>
+    (function () {
+      const rt = window.runtime;
+      const statusBadge = document.getElementById("statusBadge");
+      const providerSelect = document.getElementById("providerSelect");
+      const modelInput = document.getElementById("modelInput");
+      const apiKeyInput = document.getElementById("apiKeyInput");
+      const taskInput = document.getElementById("taskInput");
+      const runTaskBtn = document.getElementById("runTaskBtn");
+      const copyTraceBtn = document.getElementById("copyTraceBtn");
+      const exportTraceBtn = document.getElementById("exportTraceBtn");
+      const runStatus = document.getElementById("runStatus");
+      const chatOutput = document.getElementById("chatOutput");
+      const agentList = document.getElementById("agentList");
+      const traceOutput = document.getElementById("traceOutput");
 
-    const PARTNER_MANIFEST_URL = 'https://r8momomo008890.github.io/openagent-partner-demo/agent-network.json';
-
-    const INVALID_MANIFEST_FIXTURE = {
-      spec_version: '0.1.0',
-      network_name: 'Judge Malformed Fixture',
-      agents: [
-        { id: 'dup-agent', name: 'Agent A', endpoint: 'ftp://invalid.example.com' },
-        { id: 'dup-agent', name: 'Agent B', endpoint: 'https://ok.example.com' }
-      ]
-    };
-
-    /* --- 1. Realistic 3D Space Scene --- */
-    const bgCanvas = document.getElementById('spaceCanvas');
-    const bgRenderer = new THREE.WebGLRenderer({ canvas: bgCanvas, antialias: true, alpha: true });
-    bgRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    bgRenderer.setSize(window.innerWidth, window.innerHeight);
-    bgRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-    bgRenderer.toneMappingExposure = 1.18;
-
-    const bgScene = new THREE.Scene();
-    const bgCamera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 220);
-    bgCamera.position.set(0, 0, 11);
-
-    bgScene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.75));
-    const bgSun = new THREE.DirectionalLight(0xfffbeb, 2.8);
-    bgSun.position.set(12, 10, 14);
-    bgScene.add(bgSun);
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.2);
-    rimLight.position.set(-14, -6, 6);
-    bgScene.add(rimLight);
-
-    function makeNebulaTexture(innerColor, outerColor) {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
-      const ctx = c.getContext('2d');
-      const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 128);
-      g.addColorStop(0, innerColor);
-      g.addColorStop(0.55, outerColor);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 256, 256);
-      return new THREE.CanvasTexture(c);
-    }
-
-    const nebula1 = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: makeNebulaTexture('rgba(56,189,248,0.22)', 'rgba(30,64,175,0.06)'),
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
-    }));
-    nebula1.scale.set(28, 18, 1);
-    nebula1.position.set(-7, 3.5, -24);
-    bgScene.add(nebula1);
-
-    const nebula2 = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: makeNebulaTexture('rgba(167,139,250,0.2)', 'rgba(88,28,135,0.06)'),
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
-    }));
-    nebula2.scale.set(30, 20, 1);
-    nebula2.position.set(8.5, -3.5, -26);
-    bgScene.add(nebula2);
-
-    function makeStarLayer(count, size, opacity, spreadZ) {
-      const pos = new Float32Array(count * 3);
-      const col = new Float32Array(count * 3);
-      const palette = [new THREE.Color(0xffffff), new THREE.Color(0xbae6fd), new THREE.Color(0xfde68a), new THREE.Color(0xddd6fe)];
-      for (let i = 0; i < count; i++) {
-        pos[i * 3] = (Math.random() - 0.5) * 90;
-        pos[i * 3 + 1] = (Math.random() - 0.5) * 60;
-        pos[i * 3 + 2] = -Math.random() * spreadZ - 4;
-        const c = palette[i % palette.length];
-        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      return new THREE.Points(geo, new THREE.PointsMaterial({
-        size, vertexColors: true, transparent: true, opacity, depthWrite: false
-      }));
-    }
-    const farStars = makeStarLayer(1400, 0.13, 0.78, 75);
-    const nearStars = makeStarLayer(320, 0.24, 0.95, 28);
-    bgScene.add(farStars, nearStars);
-
-    const planets = [];
-    function createPlanet(radius, colorHex, x, y, z, hasRing = false) {
-      const group = new THREE.Group();
-      const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(radius, 48, 48),
-        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.72, metalness: 0.12 })
-      );
-      group.add(mesh);
-      const atmo = new THREE.Mesh(
-        new THREE.SphereGeometry(radius * 1.045, 36, 36),
-        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending })
-      );
-      group.add(atmo);
-      if (hasRing) {
-        const ring = new THREE.Mesh(
-          new THREE.RingGeometry(radius * 1.38, radius * 2.15, 64),
-          new THREE.MeshStandardMaterial({
-            color: 0xcbd5e1, roughness: 0.55, metalness: 0.2,
-            side: THREE.DoubleSide, transparent: true, opacity: 0.42
-          })
-        );
-        ring.rotation.x = Math.PI / 2.35;
-        ring.rotation.y = 0.28;
-        group.add(ring);
-      }
-      group.position.set(x, y, z);
-      bgScene.add(group);
-      planets.push({ group, mesh, rotSpeed: 0.0016 + Math.random() * 0.0015 });
-    }
-    createPlanet(2.5, 0x0284c7, -8.2, 3.6, -16, true);
-    createPlanet(3.4, 0x4c1d95, 9.0, -3.4, -20, false);
-    createPlanet(1.35, 0x0f766e, 6.2, 4.4, -13, false);
-
-    const ships = [];
-    function createShip(scale, accentHex, startX, y, z, dir) {
-      const ship = new THREE.Group();
-      const hullMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.28, metalness: 0.78 });
-      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.65 });
-      const canopyMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.08, metalness: 0.95 });
-      const glowMat = new THREE.MeshBasicMaterial({ color: accentHex });
-
-      const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.42, 2.5, 16), hullMat);
-      fuselage.rotation.z = -Math.PI / 2;
-      ship.add(fuselage);
-
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.85, 16), hullMat);
-      nose.rotation.z = -Math.PI / 2;
-      nose.position.set(1.65, 0, 0);
-      ship.add(nose);
-
-      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), canopyMat);
-      canopy.scale.set(1.7, 0.65, 0.85);
-      canopy.position.set(0.55, 0.22, 0);
-      ship.add(canopy);
-
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.07, 2.7), darkMat);
-      wing.position.set(-0.35, -0.02, 0);
-      ship.add(wing);
-
-      const finGeo = new THREE.BoxGeometry(0.55, 0.52, 0.06);
-      const finL = new THREE.Mesh(finGeo, hullMat);
-      finL.position.set(-1.05, 0.28, 0.34);
-      finL.rotation.x = 0.28;
-      const finR = new THREE.Mesh(finGeo, hullMat);
-      finR.position.set(-1.05, 0.28, -0.34);
-      finR.rotation.x = -0.28;
-      ship.add(finL, finR);
-
-      const nozzleGeo = new THREE.CylinderGeometry(0.14, 0.19, 0.35, 12);
-      const nL = new THREE.Mesh(nozzleGeo, darkMat); nL.rotation.z = -Math.PI / 2; nL.position.set(-1.35, 0, 0.24);
-      const nR = new THREE.Mesh(nozzleGeo, darkMat); nR.rotation.z = -Math.PI / 2; nR.position.set(-1.35, 0, -0.24);
-      ship.add(nL, nR);
-
-      const flameL = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.9, 10), glowMat);
-      flameL.rotation.z = Math.PI / 2; flameL.position.set(-1.9, 0, 0.24);
-      const flameR = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.9, 10), glowMat);
-      flameR.rotation.z = Math.PI / 2; flameR.position.set(-1.9, 0, -0.24);
-      ship.add(flameL, flameR);
-
-      const navRed = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-      navRed.position.set(-0.35, 0, -1.36);
-      const navGreen = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
-      navGreen.position.set(-0.35, 0, 1.36);
-      ship.add(navRed, navGreen);
-
-      ship.scale.setScalar(scale);
-      ship.position.set(startX, y, z);
-      if (dir < 0) ship.rotation.y = Math.PI;
-      bgScene.add(ship);
-      ships.push({ ship, dir, speed: (0.025 + Math.random() * 0.012) * dir, baseY: y, phase: Math.random() * 6, flameL, flameR });
-    }
-    createShip(0.68, 0x38bdf8, -13, 2.7, -7.5, 1);
-    createShip(0.58, 0xc084fc, 14, -2.9, -8.5, -1);
-
-    /* --- 2. Cute Realistic Mini 3D Astro-Bots Sitting & Kicking Legs --- */
-    const ledgeCanvas = document.getElementById('ledgeBotsOverlay');
-    const ledgeRenderer = new THREE.WebGLRenderer({ canvas: ledgeCanvas, antialias: true, alpha: true });
-    ledgeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    ledgeRenderer.setSize(window.innerWidth, window.innerHeight);
-
-    const ledgeScene = new THREE.Scene();
-    const ledgeCamera = new THREE.OrthographicCamera(0, window.innerWidth, window.innerHeight, 0, -240, 240);
-    ledgeScene.add(new THREE.AmbientLight(0xffffff, 1.15));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
-    keyLight.position.set(250, 450, 260);
-    ledgeScene.add(keyLight);
-
-    const ledgeGroup = new THREE.Group();
-    ledgeScene.add(ledgeGroup);
-    let miniSitters = [];
-
-    function buildCuteRealisticBot(colorHex) {
-      const root = new THREE.Group();
-      const s = 34;
-      const shellMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.18, metalness: 0.22 });
-      const chromeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.85 });
-      const visorMat = new THREE.MeshStandardMaterial({ color: 0x050814, roughness: 0.08, metalness: 0.92 });
-      const bootMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.55 });
-      const glowMat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 1.75 });
-
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.52 * s, 28, 28), shellMat);
-      head.position.set(0, 0.92 * s, 0);
-      root.add(head);
-
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.41 * s, 0.045 * s, 14, 32), chromeMat);
-      rim.position.set(0, 0.92 * s, 0.28 * s);
-      root.add(rim);
-
-      const visor = new THREE.Mesh(new THREE.SphereGeometry(0.41 * s, 24, 20), visorMat);
-      visor.scale.set(1.08, 0.72, 0.45);
-      visor.position.set(0, 0.92 * s, 0.29 * s);
-      root.add(visor);
-
-      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.085 * s, 14, 14), glowMat);
-      eyeL.position.set(-0.15 * s, 0.93 * s, 0.44 * s);
-      const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.085 * s, 14, 14), glowMat);
-      eyeR.position.set(0.15 * s, 0.93 * s, 0.44 * s);
-      root.add(eyeL, eyeR);
-
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025 * s, 0.035 * s, 0.24 * s, 10), chromeMat);
-      stem.position.set(0, 1.52 * s, 0);
-      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.08 * s, 14, 14), glowMat);
-      beacon.position.set(0, 1.66 * s, 0);
-      root.add(stem, beacon);
-
-      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.31 * s, 0.24 * s, 12, 20), shellMat);
-      torso.position.set(0, 0.2 * s, 0);
-      root.add(torso);
-
-      const armGeo = new THREE.CapsuleGeometry(0.078 * s, 0.24 * s, 8, 14);
-      const armL = new THREE.Mesh(armGeo, shellMat);
-      armL.position.set(-0.44 * s, 0.24 * s, 0.08 * s);
-      armL.rotation.z = 0.65;
-      const armR = new THREE.Mesh(armGeo, shellMat);
-      armR.position.set(0.44 * s, 0.24 * s, 0.08 * s);
-      armR.rotation.z = -0.65;
-      root.add(armL, armR);
-
-      function createDanglingLeg(sideSign) {
-        const pivot = new THREE.Group();
-        pivot.position.set(sideSign * 0.17 * s, 0.02 * s, 0.08 * s);
-        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.095 * s, 0.22 * s, 8, 14), shellMat);
-        thigh.position.set(0, -0.18 * s, 0.08 * s);
-        thigh.rotation.x = 0.35;
-        pivot.add(thigh);
-        const knee = new THREE.Mesh(new THREE.SphereGeometry(0.085 * s, 12, 12), chromeMat);
-        knee.position.set(0, -0.32 * s, 0.14 * s);
-        pivot.add(knee);
-        const boot = new THREE.Mesh(new THREE.BoxGeometry(0.2 * s, 0.16 * s, 0.28 * s), bootMat);
-        boot.position.set(0, -0.44 * s, 0.19 * s);
-        pivot.add(boot);
-        return pivot;
-      }
-
-      const legPivotL = createDanglingLeg(-1);
-      const legPivotR = createDanglingLeg(1);
-      root.add(legPivotL, legPivotR);
-      return { root, legPivotL, legPivotR, armL, armR };
-    }
-
-    const runtime = new OpenAgentRuntime('./agent-network.json');
-    let selectedId = 'coordinator';
-    let showJsonRpc = false;
-    let traceLog = [];
-    let lastDiscovered = null;
-
-    function positionMiniSitters() {
-      while (ledgeGroup.children.length > 0) ledgeGroup.remove(ledgeGroup.children[0]);
-      miniSitters = [];
-      const fleetPanel = document.getElementById('fleetPanel');
-      const runnerPanel = document.getElementById('runnerPanel');
-      if (!fleetPanel || !runnerPanel) return;
-      const r1 = fleetPanel.getBoundingClientRect();
-      const r2 = runnerPanel.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const spots = [
-        { x: r1.left + 110, yLedge: vh - r1.top },
-        { x: r1.right - 125, yLedge: vh - r1.bottom },
-        { x: r2.left + 110, yLedge: vh - r2.top },
-        { x: r2.right - 125, yLedge: vh - r2.bottom }
-      ];
-      runtime.agents.slice(0, 4).forEach((bot, idx) => {
-        const sp = spots[idx % spots.length];
-        const rig = buildCuteRealisticBot(bot.color || '#38bdf8');
-        rig.root.position.set(sp.x, sp.yLedge + 6, 30);
-        rig.root.scale.setScalar(bot.id === selectedId ? 1.1 : 0.96);
-        ledgeGroup.add(rig.root);
-        miniSitters.push({ id: bot.id, ...rig, baseY: sp.yLedge + 6, phase: idx * 1.4 });
-      });
-    }
-
-    let pointerNormX = 0, pointerNormY = 0;
-    window.addEventListener('pointermove', (e) => {
-      pointerNormX = (e.clientX / window.innerWidth) * 2 - 1;
-      pointerNormY = -(e.clientY / window.innerHeight) * 2 + 1;
-    });
-
-    function resizeAll() {
-      const w = window.innerWidth, h = window.innerHeight;
-      bgCamera.aspect = w / h; bgCamera.updateProjectionMatrix(); bgRenderer.setSize(w, h);
-      ledgeCamera.left = 0; ledgeCamera.right = w; ledgeCamera.top = h; ledgeCamera.bottom = 0;
-      ledgeCamera.updateProjectionMatrix(); ledgeRenderer.setSize(w, h);
-      positionMiniSitters();
-    }
-    window.addEventListener('resize', resizeAll);
-    window.addEventListener('scroll', positionMiniSitters, { passive: true });
-
-    const clock = new THREE.Clock();
-    function renderLoop() {
-      const t = clock.getElapsedTime();
-      farStars.rotation.y = t * 0.004;
-      nearStars.rotation.y = t * 0.009;
-      planets.forEach(p => { p.mesh.rotation.y += p.rotSpeed; });
-      ships.forEach(s => {
-        s.ship.position.x += s.speed;
-        s.ship.position.y = s.baseY + Math.sin(t * 1.4 + s.phase) * 0.25;
-        const pulse = 0.85 + Math.sin(t * 18 + s.phase) * 0.25;
-        s.flameL.scale.set(pulse, 1, pulse);
-        s.flameR.scale.set(pulse, 1, pulse);
-        if (s.dir > 0 && s.ship.position.x > 15) s.ship.position.x = -15;
-        if (s.dir < 0 && s.ship.position.x < -15) s.ship.position.x = 15;
-      });
-      miniSitters.forEach(m => {
-        m.root.position.y = m.baseY + Math.abs(Math.sin(t * 3.4 + m.phase)) * 3.5;
-        m.root.rotation.y = THREE.MathUtils.lerp(m.root.rotation.y, pointerNormX * 0.32, 0.08);
-        m.root.rotation.x = THREE.MathUtils.lerp(m.root.rotation.x, -pointerNormY * 0.14 + 0.16, 0.08);
-        m.legPivotL.rotation.x = Math.sin(t * 5.6 + m.phase) * 0.65;
-        m.legPivotR.rotation.x = Math.sin(t * 5.6 + m.phase + Math.PI) * 0.65;
-        m.armL.rotation.z = 0.65 + Math.sin(t * 4.2 + m.phase) * 0.22;
-        m.armR.rotation.z = -0.65 - Math.sin(t * 4.2 + m.phase) * 0.22;
-      });
-      bgRenderer.render(bgScene, bgCamera);
-      ledgeRenderer.render(ledgeScene, ledgeCamera);
-      requestAnimationFrame(renderLoop);
-    }
-    renderLoop();
-
-    /* --- 3. UI & Runtime Wiring --- */
-    const cardsEl = document.getElementById('agentCards');
-    const targetSelect = document.getElementById('targetSelect');
-    const traceConsole = document.getElementById('traceConsole');
-    const diagConsole = document.getElementById('diagConsole');
-    const fleetPill = document.getElementById('fleetPill');
-    const scorePill = document.getElementById('scorePill');
-    const llmPill = document.getElementById('llmPill');
-
-    const nowTime = () => new Date().toLocaleTimeString([], { hour12: false });
-
-    function pushTrace(text) {
-      traceLog.push({ time: nowTime(), text });
-      renderTrace();
-    }
-
-    function renderTrace() {
-      if (showJsonRpc) {
-        traceConsole.textContent = JSON.stringify(
-          runtime.rpcHistory.length ? runtime.rpcHistory : { jsonrpc: '2.0', status: 'ready' },
-          null, 2
-        );
-        return;
-      }
-      traceConsole.innerHTML = traceLog.map(i => `<div class="log-entry"><span class="log-time">[${i.time}]</span> ${i.text}</div>`).join('');
-      traceConsole.scrollTop = traceConsole.scrollHeight;
-    }
-
-    function pushDiag(text) {
-      const div = document.createElement('div');
-      div.className = 'log-entry';
-      div.innerHTML = `<span class="log-time">[${nowTime()}]</span> ${text}`;
-      diagConsole.appendChild(div);
-      diagConsole.scrollTop = diagConsole.scrollHeight;
-    }
-
-    function updateDetails() {
-      const bot = runtime.agents.find(a => a.id === selectedId) || runtime.agents[0];
-      if (!bot) return;
-      document.getElementById('selName').textContent = bot.name;
-      document.getElementById('selId').textContent = `(${bot.id})`;
-      document.getElementById('selDesc').textContent = bot.desc;
-      document.getElementById('selEndpoint').textContent = bot.endpoint;
-      document.getElementById('selCaps').innerHTML = (bot.capabilities || []).map(c => `<span class="tag">${c}</span>`).join('');
-    }
-
-    function renderAll() {
-      cardsEl.innerHTML = runtime.agents.map(bot => `
-        <div class="agent-card ${bot.id === selectedId ? 'selected' : ''}" data-id="${bot.id}">
-          <div class="agent-top"><span class="agent-name">${bot.name}</span><span class="dot" style="background:${bot.color};color:${bot.color}"></span></div>
-          <div class="agent-id">${bot.id}</div>
-          <div class="agent-role">${bot.role}</div>
-          <span class="status-chip ${bot.status !== 'Idle' ? 'busy' : ''}">${bot.status}</span>
-        </div>
-      `).join('');
-
-      cardsEl.querySelectorAll('.agent-card').forEach(card => {
-        card.addEventListener('click', () => {
-          selectedId = card.dataset.id;
-          updateDetails();
-          renderAll();
-          positionMiniSitters();
-          const bot = runtime.agents.find(a => a.id === selectedId);
-          pushTrace(`Focused <b>${bot.name}</b> (${bot.endpoint})`);
-        });
-      });
-
-      const prev = targetSelect.value || 'auto';
-      targetSelect.innerHTML = `<option value="auto">Auto-Route (All Agents)</option>` +
-        runtime.agents.map(a => `<option value="${a.id}">${a.name} (${a.id})</option>`).join('');
-      if ([...targetSelect.options].some(o => o.value === prev)) targetSelect.value = prev;
-
-      fleetPill.textContent = `${runtime.agents.length} Agents Ready`;
-      updateDetails();
-      requestAnimationFrame(positionMiniSitters);
-    }
-
-    async function runValidation() {
-      diagConsole.innerHTML = '';
-      const res = runtime.validate();
-      const snapshot = {
-        protocol: runtime.protocol || 'openagent/0.1',
-        agents: runtime.agents || []
-      };
-      const strict = validateManifestStrict(snapshot);
-      const hash = await computeManifestSha256(snapshot);
-      const shortHash = `${hash.slice(0, 16)}...`;
-
-      scorePill.textContent = `Protocol Score: ${res.score}%`;
-      res.warnings.forEach(w => pushDiag(`Warning: ${w}`));
-      strict.errors.forEach(e => pushDiag(`<span style="color:#f87171">Error [${e.code}]: ${e.message}</span>`));
-      pushDiag(`Score: <b style="color:var(--emerald)">${res.score}%</b> | Agents: <b>${res.totalAgents}</b> | SHA-256: <code>${shortHash}</code>`);
-    }
-
-    async function discoverManifestUrl(url) {
-      const extInput = document.getElementById('extUrlInput');
-      const discoverBtn = document.getElementById('discoverBtn');
-      if (extInput) extInput.value = url;
-      const startedAt = performance.now();
-      const res = await fetch(url);
-      const elapsedMs = Math.round(performance.now() - startedAt);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const manifest = await res.json();
-      lastDiscovered = manifest;
-      document.getElementById('importExtBtn').disabled = false;
-      pushDiag(`Discovered <b>${manifest.network_name || url}</b> — HTTP ${res.status} OK (${elapsedMs}ms)`);
-      const hash = await computeManifestSha256(manifest);
-      const strict = validateManifestStrict(manifest);
-      pushDiag(`SHA-256: <code>${hash.slice(0, 16)}...</code> | Strict Valid: <b>${strict.valid}</b>`);
-      if (discoverBtn) discoverBtn.dataset.lastManifest = url;
-    }
-
-    document.getElementById('loadPartnerBtn')?.addEventListener('click', async () => {
-      try {
-        await discoverManifestUrl(PARTNER_MANIFEST_URL);
-      } catch (err) {
-        pushDiag(`<span style="color:#f87171">Partner Demo Error: ${err.message}</span>`);
-      }
-    });
-
-    document.getElementById('testInvalidBtn')?.addEventListener('click', () => {
-      const strict = validateManifestStrict(INVALID_MANIFEST_FIXTURE);
-      const codes = strict.errors.map(e => e.code);
-      const msg = `Invalid Manifest Check -> ${codes.join(', ') || 'NONE'}`;
-      pushDiag(`<span style="color:var(--amber)">${msg}</span>`);
-      pushTrace(`<span style="color:var(--amber)">${msg}</span>`);
-    });
-
-    document.getElementById('validateBtn').addEventListener('click', runValidation);
-
-    document.getElementById('toggleFormatBtn').addEventListener('click', (e) => {
-      showJsonRpc = !showJsonRpc;
-      e.target.textContent = showJsonRpc ? 'Activity Log' : 'JSON-RPC View';
-      renderTrace();
-    });
-
-    document.getElementById('copyTraceBtn').addEventListener('click', async () => {
-      const text = showJsonRpc
-        ? JSON.stringify(runtime.rpcHistory, null, 2)
-        : traceLog.map(i => `[${i.time}] ${i.text.replace(/<[^>]+>/g, '')}`).join('\n');
-      try {
-        await navigator.clipboard.writeText(text);
-        pushTrace('Trace copied to clipboard.');
-      } catch {
-        pushTrace('Clipboard write failed in this browser context.');
-      }
-    });
-
-    document.getElementById('discoverBtn').addEventListener('click', async () => {
-      const url = document.getElementById('extUrlInput').value.trim();
-      if (!url) return;
-      try {
-        await discoverManifestUrl(url);
-      } catch (err) {
-        pushDiag(`<span style="color:#f87171">Discover Error: ${err.message}</span>`);
-      }
-    });
-
-    document.getElementById('importExtBtn').addEventListener('click', () => {
-      if (!lastDiscovered) return;
-      try {
-        let imported = [];
-
-        if (typeof runtime.importManifest === 'function') {
-          const res = runtime.importManifest(lastDiscovered);
-          imported = Array.isArray(res) ? res : (res?.imported || lastDiscovered.agents || []);
-        } else if (typeof runtime.importAgents === 'function') {
-          const res = runtime.importAgents(lastDiscovered);
-          imported = Array.isArray(res) ? res : (res?.imported || lastDiscovered.agents || []);
-        } else {
-          const incoming = Array.isArray(lastDiscovered.agents) ? lastDiscovered.agents : [];
-          const existingIds = new Set((runtime.agents || []).map(a => a.id));
-          for (const a of incoming) {
-            if (!a || !a.id || existingIds.has(a.id)) continue;
-            const agentObj = {
-              status: 'Idle',
-              color: a.color || '#a78bfa',
-              desc: a.desc || a.description || a.role || 'External agent',
-              capabilities: Array.isArray(a.capabilities) ? a.capabilities : [],
-              ...a
-            };
-            if (typeof runtime.addAgent === 'function') {
-              runtime.addAgent(agentObj);
-            } else {
-              runtime.agents.push(agentObj);
-            }
-            existingIds.add(a.id);
-            imported.push(agentObj);
-          }
+      function renderAgents() {
+        if (!rt || typeof rt.getAgents !== "function") return;
+        const agents = rt.getAgents();
+        if (!agents.length) {
+          agentList.innerHTML = '<div class="agent-item"><strong>No agents loaded</strong></div>';
+          return;
         }
-
-        renderAll();
-        runValidation();
-        pushDiag(`Imported <b>${imported.length}</b> external agents from <b>${lastDiscovered.network_name || 'manifest'}</b>.`);
-        pushTrace(`Imported <b>${imported.length}</b> external agents.`);
-        document.getElementById('importExtBtn').disabled = true;
-      } catch (err) {
-        pushDiag(`<span style="color:#f87171">Import Error: ${err.message}</span>`);
+        agentList.innerHTML = agents
+          .map(
+            (a) =>
+              `<div class="agent-item"><strong>${a.name || a.id}</strong><span>${a.role || a.description || ""}</span></div>`
+          )
+          .join("");
       }
-    });
 
-    document.getElementById('addAgentBtn').addEventListener('click', () => {
-      const id = document.getElementById('inId').value.trim();
-      const name = document.getElementById('inName').value.trim();
-      const role = document.getElementById('inRole').value.trim();
-      const caps = document.getElementById('inCaps').value.split(',').map(s => s.trim()).filter(Boolean);
-      if (!id || !name) return;
-      runtime.addAgent({ id, name, role: role || 'Custom Agent', color: '#38bdf8', endpoint: 'local://custom', capabilities: caps });
-      selectedId = id;
-      renderAll();
-      runValidation();
-      pushTrace(`Registered custom agent <b>${name}</b> (${id}).`);
-    });
-
-    document.getElementById('saveLlmBtn').addEventListener('click', () => {
-      const provider = document.getElementById('llmProvider').value;
-      const model = document.getElementById('llmModel').value.trim();
-      const endpoint = document.getElementById('llmEndpoint').value.trim();
-      const apiKey = document.getElementById('llmKey').value;
-      runtime.setLlmConfig({ provider, model, endpoint, apiKey });
-      llmPill.textContent = `Mode: ${provider === 'local' ? 'Local' : provider}`;
-      document.getElementById('llmStatusNote').textContent =
-        provider === 'local'
-          ? 'Using local browser-native execution.'
-          : `Session-only ${provider} config applied${model ? ` (${model})` : ''}. Keys are never persisted.`;
-    });
-
-    document.getElementById('runTaskBtn').addEventListener('click', async () => {
-      const task = document.getElementById('taskInput').value.trim() || 'Inspect this network';
-      const { queue } = runtime.createRpcFrames(targetSelect.value, task);
-      if (showJsonRpc) renderTrace();
-
-      for (const bot of queue) {
-        bot.status = 'Running';
-        renderAll();
-        const startedAt = performance.now();
+      async function init() {
         try {
-          let out;
-          let httpStatus = 200;
-          const isRemote = /^https?:\/\//i.test(bot.endpoint || '');
-
-          if (typeof runtime.executeAgent === 'function') {
-            out = await runtime.executeAgent(bot, task);
-            httpStatus = out?.httpStatus ?? 200;
-          } else if (typeof runtime.runAgent === 'function') {
-            out = await runtime.runAgent(bot, task);
-            httpStatus = out?.httpStatus ?? 200;
-          } else if (typeof runtime.execute === 'function') {
-            out = await runtime.execute(bot, task);
-            httpStatus = out?.httpStatus ?? 200;
-          } else if (isRemote) {
-            const rpcPayload = {
-              jsonrpc: '2.0',
-              id: `${bot.id}-${Date.now()}`,
-              method: 'agent.execute',
-              params: { agentId: bot.id, task }
-            };
-            const res = await fetch(bot.endpoint, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(rpcPayload)
-            });
-            httpStatus = res.status;
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(`HTTP ${res.status}: ${JSON.stringify(data)}`);
-            out = data?.result ?? data;
+          if (rt && typeof rt.loadManifest === "function") {
+            await rt.loadManifest("./agent-manifest.json");
+            const count = rt.getAgents().length;
+            statusBadge.textContent = `${count} Agents Ready`;
+            renderAgents();
           } else {
-            out = {
-              ok: true,
-              mode: 'local',
-              output: `Handled locally by ${bot.name} (${bot.id}) for task: "${task}"`
-            };
+            statusBadge.textContent = "Runtime missing";
           }
-
-          const elapsedMs = Math.round(performance.now() - startedAt);
-          const mode = out?.mode || (isRemote ? 'live-worker' : 'local');
-          bot.status = 'Idle';
-          const lastRpc = runtime.rpcHistory[runtime.rpcHistory.length - 1];
-          if (lastRpc) {
-            lastRpc.result = out;
-            lastRpc.telemetry = { httpStatus, latencyMs: elapsedMs, mode };
-          }
-          pushTrace(`<b>${bot.name}</b> [HTTP ${httpStatus} OK · ${elapsedMs}ms · ${mode}]: ${out?.output ?? JSON.stringify(out)}`);
         } catch (err) {
-          const elapsedMs = Math.round(performance.now() - startedAt);
-          bot.status = 'Error';
-          pushTrace(`<span style="color:#f87171"><b>${bot.name}</b> [ERR · ${elapsedMs}ms]: ${err.message}</span>`);
+          statusBadge.textContent = "Manifest error";
+          runStatus.textContent = `Init error: ${err?.message || err}`;
+          runStatus.className = "status err";
         }
-        renderAll();
-        if (showJsonRpc) renderTrace();
       }
-    });
 
-    (async () => {
-      if (typeof runtime.init === 'function') {
-        await runtime.init();
-      } else if (typeof runtime.loadManifest === 'function') {
-        await runtime.loadManifest();
-      } else if (typeof runtime.load === 'function') {
-        await runtime.load();
-      } else if (!Array.isArray(runtime.agents) || runtime.agents.length === 0) {
+      runTaskBtn.addEventListener("click", async () => {
+        const provider = providerSelect.value;
+        const model = modelInput.value.trim();
+        const apiKey = apiKeyInput.value.trim();
+        const task = taskInput.value.trim() || "This is an automated check of this site. Please use one of your tools to help me.";
+
+        runTaskBtn.disabled = true;
+        runStatus.textContent = "Running task...";
+        runStatus.className = "status";
+
         try {
-          const res = await fetch('./agent-network.json');
-          if (res.ok) {
-            const manifest = await res.json();
-            if (typeof runtime.importManifest === 'function') {
-              runtime.importManifest(manifest);
-            } else if (Array.isArray(manifest.agents)) {
-              runtime.agents = manifest.agents.map(a => ({ status: 'Idle', color: '#38bdf8', ...a }));
-            }
+          if (rt && typeof rt.setLlmConfig === "function") {
+            rt.setLlmConfig({ provider, apiKey, model });
           }
-        } catch (err) {
-          pushDiag(`<span style="color:#f87171">Manifest load error: ${err.message}</span>`);
-        }
-      }
 
-      if (!runtime.agents?.some(a => a.id === selectedId) && runtime.agents?.[0]) {
-        selectedId = runtime.agents[0].id;
-      }
-      renderAll();
-      await runValidation();
-      pushTrace('Runtime initialized. Ready for local &amp; live JSON-RPC 2.0 tasks.');
+          const trace = await rt.runTask(task, {
+            llmConfig: { provider, apiKey, model }
+          });
+
+          const replyText = trace?.rpc_response?.result?.response || "Task completed.";
+          chatOutput.textContent = replyText;
+          traceOutput.textContent = JSON.stringify(trace, null, 2);
+
+          const mode = trace?.telemetry?.mode || "local";
+          runStatus.textContent = `Completed (${mode}, ${trace?.telemetry?.latencyMs || 0}ms)`;
+          runStatus.className = "status ok";
+        } catch (err) {
+          runStatus.textContent = `Error: ${err?.message || err}`;
+          runStatus.className = "status err";
+        } finally {
+          runTaskBtn.disabled = false;
+        }
+      });
+
+      copyTraceBtn.addEventListener("click", async () => {
+        const text = traceOutput.textContent || "{}";
+        try {
+          await navigator.clipboard.writeText(text);
+          runStatus.textContent = "Trace copied to clipboard.";
+          runStatus.className = "status ok";
+        } catch {
+          runStatus.textContent = "Copy failed — select from the trace box manually.";
+          runStatus.className = "status err";
+        }
+      });
+
+      exportTraceBtn.addEventListener("click", () => {
+        const json =
+          rt && typeof rt.exportTracesJson === "function"
+            ? rt.exportTracesJson()
+            : traceOutput.textContent || "{}";
+        const blob = new Blob([json], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `openagent-trace-${Date.now()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        runStatus.textContent = "Trace JSON downloaded.";
+        runStatus.className = "status ok";
+      });
+
+      init();
     })();
   </script>
 </body>
