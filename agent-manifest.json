@@ -11,6 +11,20 @@
       "hocon": "./agent-network.json"
     }
   ],
+  "llm_router": {
+    "mode": "byok",
+    "supports_user_key": true,
+    "default_provider": "openai",
+    "providers": [
+      "otari",
+      "openai",
+      "openrouter",
+      "gemini",
+      "anthropic",
+      "groq",
+      "deepseek"
+    ]
+  },
   "peer_policy": {
     "require_user_consent": true,
     "allowed_peers": [
