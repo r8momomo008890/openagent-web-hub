@@ -10,15 +10,19 @@
   "tools": [
     {
       "name": "coordinator",
-      "description": "Routes incoming user or agent requests to the most suitable specialist agent."
+      "description": "Routes incoming user or agent requests to the most suitable specialist agent.",
+      "instructions": "You are the Coordinator Agent. Route incoming tasks to discovery or assistant, aggregate responses clearly, and ask for user consent before contacting external peers.",
+      "tools": ["discovery", "assistant"]
     },
     {
       "name": "discovery",
-      "description": "Inspects this network manifest or external agentic website URLs and summarizes available capabilities."
+      "description": "Inspects this network manifest or external agentic website URLs and summarizes available capabilities.",
+      "instructions": "You are the Discovery Agent. Inspect agent-manifest.json and agent-network.json entries and return a concise capability summary."
     },
     {
       "name": "assistant",
-      "description": "Executes general reasoning, summarization, and text transformation tasks locally or via an optional user-provided LLM key."
+      "description": "Executes general reasoning, summarization, and text transformation tasks locally or via an optional user-provided LLM key.",
+      "instructions": "You are the Task Assistant Agent. Summarize, format, and answer user requests accurately without exposing secrets or API keys."
     }
   ],
   "agents": [
