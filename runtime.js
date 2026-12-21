@@ -9,7 +9,7 @@
     openrouter: "https://openrouter.ai/api/v1/chat/completions",
     groq: "https://api.groq.com/openai/v1/chat/completions",
     deepseek: "https://api.deepseek.com/chat/completions",
-    otari: "https://api.otari.ai/v1/chat/completions",
+    otari: "https://api.otari.ai/api/v1/chat/completions",
     gemini: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     anthropic: "https://api.anthropic.com/v1/messages"
   };
@@ -19,7 +19,7 @@
     openrouter: "openrouter/auto",
     groq: "llama-3.3-70b-versatile",
     deepseek: "deepseek-chat",
-    otari: "alibaba/qwen3.8-flash",
+    otari: "openai/gpt-oss-120b",
     gemini: "gemini-2.5-flash",
     anthropic: "claude-3-5-haiku-latest"
   };
