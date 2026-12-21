@@ -7,6 +7,20 @@
   "runtime": "./runtime.js",
   "protocol": "jsonrpc-2.0",
   "capabilities": ["discovery", "routing", "task_execution", "external_agent_inspection"],
+  "tools": [
+    {
+      "name": "coordinator",
+      "description": "Routes incoming user or agent requests to the most suitable specialist agent."
+    },
+    {
+      "name": "discovery",
+      "description": "Inspects this network manifest or external agentic website URLs and summarizes available capabilities."
+    },
+    {
+      "name": "assistant",
+      "description": "Executes general reasoning, summarization, and text transformation tasks locally or via an optional user-provided LLM key."
+    }
+  ],
   "agents": [
     {
       "id": "coordinator",
