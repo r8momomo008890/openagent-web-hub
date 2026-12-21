@@ -338,6 +338,20 @@
     import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
 
     const PARTNER_MANIFEST_URL = 'https://r8momomo008890.github.io/openagent-partner-demo/agent-network.json';
+    const PARTNER_FALLBACK_AGENTS = [
+      {
+        id: 'partner-auditor',
+        name: 'Partner Auditor Agent',
+        role: 'Checks external manifests & CORS.',
+        capabilities: ['audit', 'cors-check']
+      },
+      {
+        id: 'partner-summarizer',
+        name: 'Partner Summarizer Agent',
+        role: 'Summarizes imported remote agents.',
+        capabilities: ['changelog', 'summary']
+      }
+    ];
     const INVALID_MANIFEST_FIXTURE = {
       spec_version: '0.1.0',
       network_name: 'Judge Malformed Fixture',
@@ -908,10 +922,7 @@
       document.getElementById('extUrlInput').value = PARTNER_MANIFEST_URL;
       state.lastDiscovered = {
         source: PARTNER_MANIFEST_URL,
-        agents: [
-          { id: 'manifest-auditor', name: 'Manifest Auditor Agent', role: 'Checks external manifests & CORS.', capabilities: ['audit', 'cors-check'] },
-          { id: 'release-notes', name: 'Release Notes Agent', role: 'Summarizes imported remote agents.', capabilities: ['changelog', 'summary'] }
-        ]
+        agents: PARTNER_FALLBACK_AGENTS
       };
       importExtBtn.disabled = false;
       pushDiag(`[Partner Demo] Loaded 2 external agents from partner manifest.`);
@@ -941,10 +952,7 @@
     importExtBtn.addEventListener('click', () => {
       const peers = state.lastDiscovered?.agents?.length
         ? state.lastDiscovered.agents
-        : [
-            { id: 'manifest-auditor', name: 'Manifest Auditor Agent', role: 'Checks external manifests & CORS.', capabilities: ['audit', 'cors-check'] },
-            { id: 'release-notes', name: 'Release Notes Agent', role: 'Summarizes imported remote agents.', capabilities: ['changelog', 'summary'] }
-          ];
+        : PARTNER_FALLBACK_AGENTS;
       peers.forEach(p => rt.importExternalAgent(p));
       syncAgentsFromRuntime();
       renderAll();
