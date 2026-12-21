@@ -1,6 +1,6 @@
  /**
  * OpenAgent Web Hub - Browser-Native Runtime (JSON-RPC 2.0)
- * Supports BYOK LLM routing, local agent fallback, trace recording, and manifest loading.
+ * Supports BYOK LLM routing, grounded tools, local agent fallback, trace recording, and manifest loading.
  */
 (function (global) {
   const PROVIDER_ENDPOINTS = {
@@ -22,6 +22,62 @@
     gemini: "gemini-2.5-flash",
     anthropic: "claude-3-5-haiku-latest"
   };
+
+  const GROUNDED_OPENAI_TOOLS = [
+    {
+      type: "function",
+      function: {
+        name: "discover_agents",
+        description:
+          "Inspect published agents and capabilities in agent-manifest.json and agent-network.json.",
+        parameters: {
+          type: "object",
+          properties: {
+            manifest_url: { type: "string" }
+          }
+        }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "inspect_network_state",
+        description:
+          "Read current loaded agent network metadata and imported external peers.",
+        parameters: {
+          type: "object",
+          properties: {
+            include_imported: { type: "boolean" }
+          }
+        }
+      }
+    }
+  ];
+
+  const GROUNDED_ANTHROPIC_TOOLS = [
+    {
+      name: "discover_agents",
+      description:
+        "Inspect published agents and capabilities in agent-manifest.json and agent-network.json.",
+      input_schema: {
+        type: "object",
+        properties: {
+          manifest_url: { type: "string" }
+        }
+      }
+    },
+    {
+      name: "inspect_network_state",
+      description:
+        "Read current loaded agent network metadata and imported external peers.",
+      input_schema: {
+        type: "object",
+        properties: {
+          include_imported: { type: "boolean" }
+        }
+      }
+    }
+  ];
 
   class AgentRuntime {
     constructor(options = {}) {
@@ -64,10 +120,16 @@
       this.llmConfig = {
         ...this.llmConfig,
         provider,
-        apiKey: typeof config.apiKey === "string" ? config.apiKey.trim() : this.llmConfig.apiKey,
+        apiKey:
+          typeof config.apiKey === "string"
+            ? config.apiKey.trim()
+            : this.llmConfig.apiKey,
         model: nextModel,
         baseUrl: nextBaseUrl,
-        timeoutMs: Number(config.timeoutMs) > 0 ? Number(config.timeoutMs) : this.llmConfig.timeoutMs
+        timeoutMs:
+          Number(config.timeoutMs) > 0
+            ? Number(config.timeoutMs)
+            : this.llmConfig.timeoutMs
       };
 
       return {
@@ -86,7 +148,10 @@
       this.manifest = await res.json();
 
       const netEntry = this.manifest?.networks?.[0]?.hocon || this.networkUrl;
-      this.networkUrl = new URL(netEntry, new URL(url, global.location?.href || "https://example.invalid/")).href;
+      this.networkUrl = new URL(
+        netEntry,
+        new URL(url, global.location?.href || "https://example.invalid/")
+      ).href;
       await this.loadNetwork(this.networkUrl);
       return this.manifest;
     }
@@ -105,7 +170,9 @@
       if (!agentSpec || !agentSpec.id) {
         throw new Error("Invalid external agent specification");
       }
-      const existingIdx = this.importedAgents.findIndex((a) => a.id === agentSpec.id);
+      const existingIdx = this.importedAgents.findIndex(
+        (a) => a.id === agentSpec.id
+      );
       if (existingIdx >= 0) {
         this.importedAgents[existingIdx] = agentSpec;
       } else {
@@ -115,16 +182,28 @@
     }
 
     getAgents() {
-      const baseAgents = Array.isArray(this.network?.agents) ? this.network.agents : [];
+      const baseAgents = Array.isArray(this.network?.agents)
+        ? this.network.agents
+        : [];
       return [...baseAgents, ...this.importedAgents];
     }
 
     selectAgentForTask(taskText = "") {
       const q = taskText.toLowerCase();
-      if (q.includes("manifest") || q.includes("discover") || q.includes("inspect") || q.includes("network")) {
+      if (
+        q.includes("manifest") ||
+        q.includes("discover") ||
+        q.includes("inspect") ||
+        q.includes("network")
+      ) {
         return "discovery";
       }
-      if (q.includes("summarize") || q.includes("format") || q.includes("translate") || q.includes("summary")) {
+      if (
+        q.includes("summarize") ||
+        q.includes("format") ||
+        q.includes("translate") ||
+        q.includes("summary")
+      ) {
         return "assistant";
       }
       return this.manifest?.networks?.[0]?.front_man || "coordinator";
@@ -145,7 +224,10 @@
      * is present, with a deterministic local fallback so the UI and checks stay resilient.
      */
     async runTask(input, options = {}) {
-      const task = typeof input === "string" ? input : input?.task || input?.prompt || "";
+      const task =
+        typeof input === "string"
+          ? input
+          : input?.task || input?.prompt || "";
       const requestedAgent =
         typeof input === "object" && input?.agentId
           ? input.agentId
@@ -166,7 +248,8 @@
           agent: requestedAgent,
           task,
           provider: this.llmConfig.provider,
-          model: this.llmConfig.model
+          model: this.llmConfig.model,
+          tools: GROUNDED_OPENAI_TOOLS.map((t) => t.function.name)
         }
       };
 
@@ -181,7 +264,8 @@
           resultPayload = {
             selected_agent: requestedAgent,
             response: remoteText,
-            delegated_agents: requestedAgent === "coordinator" ? ["discovery", "assistant"] : []
+            delegated_agents:
+              requestedAgent === "coordinator" ? ["discovery", "assistant"] : []
           };
         } catch (err) {
           errorDetail = err?.message || String(err);
@@ -219,13 +303,17 @@
 
     _runLocalAgent(agentId, task, fallbackReason = null) {
       const agents = this.getAgents();
-      const summaryNote = fallbackReason ? ` (fallback after: ${fallbackReason})` : "";
+      const summaryNote = fallbackReason
+        ? ` (fallback after: ${fallbackReason})`
+        : "";
 
       if (agentId === "discovery") {
         return {
           selected_agent: "discovery",
           agents_found: agents.length,
-          response: `Discovered ${agents.length} agents (${agents.map((a) => a.id).join(", ")}) for task: "${task}"${summaryNote}.`
+          response: `Discovered ${agents.length} agents (${agents
+            .map((a) => a.id)
+            .join(", ")}) for task: "${task}"${summaryNote}.`
         };
       }
 
@@ -245,11 +333,17 @@
 
     async _callRemoteModel(agentId, task) {
       const provider = this.llmConfig.provider;
-      const endpoint = this.llmConfig.baseUrl || PROVIDER_ENDPOINTS[provider] || PROVIDER_ENDPOINTS.openai;
+      const endpoint =
+        this.llmConfig.baseUrl ||
+        PROVIDER_ENDPOINTS[provider] ||
+        PROVIDER_ENDPOINTS.openai;
       const systemPrompt = this.getAgentInstructions(agentId);
 
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), this.llmConfig.timeoutMs);
+      const timer = setTimeout(
+        () => controller.abort(),
+        this.llmConfig.timeoutMs
+      );
 
       try {
         if (provider === "anthropic") {
@@ -265,6 +359,7 @@
               model: this.llmConfig.model,
               max_tokens: 300,
               system: systemPrompt,
+              tools: GROUNDED_ANTHROPIC_TOOLS,
               messages: [{ role: "user", content: task }]
             })
           });
@@ -286,6 +381,8 @@
               { role: "system", content: systemPrompt },
               { role: "user", content: task }
             ],
+            tools: GROUNDED_OPENAI_TOOLS,
+            tool_choice: "auto",
             temperature: 0.2
           })
         });
