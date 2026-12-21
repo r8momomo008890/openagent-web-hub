@@ -1,8 +1,34 @@
-{
+ {
   "spec_version": "0.1.0",
   "name": "OpenAgent Web Hub",
   "description": "Browser-native open agentic web directory, manifest verifier, and JSON-RPC 2.0 runtime.",
   "url": "https://r8momomo008890.github.io/openagent-web-hub/",
-  "agent_network": "./agent-network.json",
-  "protocol": "jsonrpc-2.0"
+  "protocol": "jsonrpc-2.0",
+  "networks": [
+    {
+      "name": "openagent-hub",
+      "front_man": "coordinator",
+      "hocon": "./agent-network.json"
+    }
+  ],
+  "llm_router": {
+    "mode": "byok",
+    "supports_user_key": true,
+    "default_provider": "openai",
+    "providers": [
+      "otari",
+      "openai",
+      "openrouter",
+      "gemini",
+      "anthropic",
+      "groq",
+      "deepseek"
+    ]
+  },
+  "peer_policy": {
+    "require_user_consent": true,
+    "allowed_peers": [
+      "https://r8momomo008890.github.io/openagent-web-hub/"
+    ]
+  }
 }
