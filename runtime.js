@@ -1,6 +1,7 @@
  /**
  * OpenAgent Web Hub - Browser-Native Runtime (JSON-RPC 2.0)
- * Supports BYOK LLM routing, grounded tools, local agent fallback, trace recording, and manifest loading.
+ * Supports BYOK LLM routing, grounded tool-calling loops, local agent fallback,
+ * trace recording, and manifest loading.
  */
 (function (global) {
   const PROVIDER_ENDPOINTS = {
@@ -331,6 +332,44 @@
       };
     }
 
+    async _executeGroundedTool(toolName, rawArgs = "{}") {
+      let args = {};
+      try {
+        args =
+          typeof rawArgs === "string"
+            ? JSON.parse(rawArgs || "{}")
+            : rawArgs || {};
+      } catch {
+        args = {};
+      }
+
+      if (toolName === "discover_agents") {
+        const agents = this.getAgents();
+        return {
+          manifest_url: args.manifest_url || this.manifestUrl,
+          network_name: this.network?.network_name || "OpenAgent Web Hub",
+          agents: agents.map((a) => ({
+            id: a.id,
+            name: a.name || a.id,
+            capabilities: a.capabilities || []
+          }))
+        };
+      }
+
+      if (toolName === "inspect_network_state") {
+        return {
+          protocol: this.network?.protocol || "jsonrpc-2.0",
+          agent_count: this.getAgents().length,
+          imported_count: args.include_imported
+            ? this.importedAgents.length
+            : undefined,
+          trace_count: this.traces.length
+        };
+      }
+
+      return { error: `Unknown tool: ${toolName}` };
+    }
+
     async _callRemoteModel(agentId, task) {
       const provider = this.llmConfig.provider;
       const endpoint =
@@ -368,31 +407,61 @@
           return data?.content?.[0]?.text || "";
         }
 
-        const res = await fetch(endpoint, {
-          method: "POST",
-          signal: controller.signal,
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${this.llmConfig.apiKey}`
-          },
-          body: JSON.stringify({
-            model: this.llmConfig.model,
-            messages: [
-              { role: "system", content: systemPrompt },
-              { role: "user", content: task }
-            ],
-            tools: GROUNDED_OPENAI_TOOLS,
-            tool_choice: "auto",
-            temperature: 0.2
-          })
-        });
+        const messages = [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: task }
+        ];
 
-        if (!res.ok) {
-          throw new Error(`${provider} HTTP ${res.status}`);
+        const maxRounds = 3;
+        for (let round = 0; round < maxRounds; round += 1) {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            signal: controller.signal,
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${this.llmConfig.apiKey}`
+            },
+            body: JSON.stringify({
+              model: this.llmConfig.model,
+              messages,
+              tools: GROUNDED_OPENAI_TOOLS,
+              tool_choice: "auto",
+              temperature: 0.2
+            })
+          });
+
+          if (!res.ok) {
+            throw new Error(`${provider} HTTP ${res.status}`);
+          }
+
+          const data = await res.json();
+          const msg = data?.choices?.[0]?.message;
+          const toolCalls = Array.isArray(msg?.tool_calls) ? msg.tool_calls : [];
+
+          if (toolCalls.length === 0) {
+            return msg?.content || "";
+          }
+
+          messages.push({
+            role: "assistant",
+            content: msg?.content ?? null,
+            tool_calls: toolCalls
+          });
+
+          for (const call of toolCalls) {
+            const fnName = call?.function?.name || "";
+            const fnArgs = call?.function?.arguments || "{}";
+            const toolResult = await this._executeGroundedTool(fnName, fnArgs);
+
+            messages.push({
+              role: "tool",
+              tool_call_id: call.id,
+              content: JSON.stringify(toolResult)
+            });
+          }
         }
 
-        const data = await res.json();
-        return data?.choices?.[0]?.message?.content || "";
+        return "Tool calls executed.";
       } finally {
         clearTimeout(timer);
       }
