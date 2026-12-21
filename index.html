@@ -1,386 +1,556 @@
- <!doctype html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>OpenAgent Web Hub — JSON-RPC 2.0 Runtime</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenAgent Web Hub — 3D Astro Fleet &amp; JSON-RPC 2.0 Runtime</title>
   <link rel="agent-manifest" href="./agent-manifest.json" />
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #070b14;
-      --panel: #111827;
-      --panel-2: #0f172a;
-      --border: #1f2937;
-      --text: #e5e7eb;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #34d399;
-      --warn: #f59e0b;
-      --danger: #f87171;
+      --bg-deep: #060914;
+      --glass-bg: rgba(13, 20, 40, 0.56);
+      --glass-border: rgba(148, 197, 255, 0.24);
+      --text-main: #eef5ff;
+      --text-muted: #a6bbd9;
+      --accent: #67b8ff;
+      --accent-2: #9d7bff;
+      --ok: #38e29d;
+      --warn: #ffbe55;
     }
 
     * { box-sizing: border-box; }
-    body {
+
+    html, body {
       margin: 0;
-      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: radial-gradient(circle at top, #0f172a 0%, var(--bg) 55%);
-      color: var(--text);
-      min-height: 100vh;
+      min-height: 100%;
+      background: radial-gradient(circle at 20% 15%, #172347 0%, var(--bg-deep) 62%);
+      color: var(--text-main);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
     }
 
-    .container {
-      max-width: 1100px;
+    #space-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 24px 16px 48px;
+      padding: 24px 18px 56px;
+      display: grid;
+      gap: 18px;
     }
 
-    header {
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px) saturate(135%);
+      -webkit-backdrop-filter: blur(16px) saturate(135%);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    header.hero {
+      padding: 22px 24px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 20px;
+      gap: 16px;
     }
 
-    .brand h1 {
-      margin: 0;
-      font-size: 1.4rem;
-      letter-spacing: -0.02em;
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.45rem, 2.8vw, 2.1rem);
+      letter-spacing: 0.01em;
     }
-    .brand p {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 0.9rem;
+
+    .hero p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.96rem;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
+      padding: 7px 12px;
       border-radius: 999px;
-      background: rgba(52, 211, 153, 0.12);
-      border: 1px solid rgba(52, 211, 153, 0.35);
-      color: var(--accent-2);
       font-size: 0.82rem;
       font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
     }
 
-    .grid {
+    .badge.ok { border-color: rgba(56, 226, 157, 0.45); color: var(--ok); }
+    .badge.accent { border-color: rgba(103, 184, 255, 0.45); color: var(--accent); }
+
+    .grid-2 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
-    @media (max-width: 820px) {
-      .grid { grid-template-columns: 1fr; }
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
     }
 
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
     }
 
-    .card h2 {
+    .panel {
+      padding: 20px;
+    }
+
+    .panel h2 {
       margin: 0 0 12px;
-      font-size: 1rem;
-      color: #f8fafc;
+      font-size: 1.08rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(103, 184, 255, 0.28), rgba(157, 123, 255, 0.28));
+      border-color: var(--accent);
+    }
+
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .fields { grid-template-columns: 1fr; }
     }
 
     label {
-      display: block;
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin: 10px 0 6px;
+      display: grid;
+      gap: 5px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
     }
 
     input, select, textarea {
       width: 100%;
       padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-      color: var(--text);
+      border-radius: 11px;
+      border: 1px solid rgba(173, 210, 255, 0.25);
+      background: rgba(5, 10, 24, 0.65);
+      color: var(--text-main);
       font-size: 0.92rem;
-      outline: none;
-    }
-    input:focus, select:focus, textarea:focus {
-      border-color: var(--accent);
     }
 
     textarea {
       min-height: 92px;
       resize: vertical;
-    }
-
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      margin-bottom: 12px;
     }
 
     .actions {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      margin-top: 14px;
     }
 
-    button {
-      cursor: pointer;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      background: var(--panel-2);
-      color: var(--text);
-    }
     button.primary {
-      background: linear-gradient(135deg, #0284c7, #38bdf8);
-      border-color: transparent;
-      color: #04111f;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #061021;
+      background: linear-gradient(135deg, var(--accent), #9de0ff);
     }
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
+
+    button.secondary {
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .output-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(4, 8, 19, 0.72);
+      border: 1px solid rgba(148, 197, 255, 0.18);
+      white-space: pre-wrap;
+      font-size: 0.9rem;
+      line-height: 1.5;
     }
 
     .agent-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .agent-item {
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-    }
-    .agent-item strong {
-      display: block;
-      font-size: 0.92rem;
-    }
-    .agent-item span {
-      color: var(--muted);
-      font-size: 0.82rem;
+      display: grid;
+      gap: 10px;
     }
 
-    .output {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 10px;
-      background: #050810;
-      border: 1px solid var(--border);
-      white-space: pre-wrap;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.82rem;
-      max-height: 300px;
+    .agent-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(148, 197, 255, 0.16);
+    }
+
+    .agent-card strong { display: block; margin-bottom: 3px; }
+    .agent-card span { color: var(--text-muted); font-size: 0.86rem; }
+
+    pre.trace {
+      margin: 0;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(3, 7, 17, 0.82);
+      border: 1px solid rgba(148, 197, 255, 0.18);
+      color: #b7dcff;
+      font-size: 0.8rem;
+      max-height: 360px;
       overflow: auto;
     }
 
-    .status {
-      margin-top: 10px;
-      font-size: 0.84rem;
-      color: var(--muted);
-    }
-    .status.ok { color: var(--accent-2); }
-    .status.err { color: var(--danger); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="brand">
+  <canvas id="space-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <header class="hero glass">
+      <div>
         <h1>OpenAgent Web Hub</h1>
-        <p>Browser-native open agentic web directory, manifest verifier &amp; JSON-RPC 2.0 runtime</p>
+        <p>3D Astro Fleet · BYOK LLM Router · Grounded Tool-Calling · JSON-RPC 2.0 Runtime</p>
       </div>
-      <div class="badge" id="statusBadge">Loading manifest...</div>
+      <div class="badges">
+        <span class="badge ok" id="agent-count-badge">Loading Agents...</span>
+        <span class="badge accent" id="protocol-score-badge">Protocol Score 100%</span>
+        <span class="badge" id="router-status-badge">BYOK Ready</span>
+      </div>
     </header>
 
-    <div class="grid">
-      <section class="card">
-        <h2>BYOK LLM Router &amp; Task Runner</h2>
-
-        <div class="row">
-          <div>
-            <label for="providerSelect">Provider</label>
-            <select id="providerSelect">
-              <option value="otari">Otari</option>
-              <option value="openai" selected>OpenAI</option>
-              <option value="openrouter">OpenRouter</option>
-              <option value="gemini">Gemini</option>
-              <option value="anthropic">Anthropic</option>
-              <option value="groq">Groq</option>
-              <option value="deepseek">DeepSeek</option>
-            </select>
-          </div>
-          <div>
-            <label for="modelInput">Model (optional)</label>
-            <input id="modelInput" type="text" placeholder="Auto default per provider" />
-          </div>
+    <div class="grid-2">
+      <section class="panel glass">
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="runner" type="button">Runner</button>
+          <button class="tab-btn" data-tab="discover" type="button">Discover / Import Agents</button>
+          <button class="tab-btn" data-tab="trace" type="button">JSON-RPC Trace</button>
         </div>
 
-        <label for="apiKeyInput">API Key (stored in memory only)</label>
-        <input
-          id="apiKeyInput"
-          type="password"
-          autocomplete="off"
-          placeholder="sk-... or provider API key"
-          data-agent-check="api-key"
-        />
+        <div class="tab-pane active" id="pane-runner">
+          <div class="fields">
+            <label>
+              Provider
+              <select id="provider-select">
+                <option value="otari" selected>Otari (BYOK)</option>
+                <option value="openai">OpenAI</option>
+                <option value="openrouter">OpenRouter</option>
+                <option value="groq">Groq</option>
+                <option value="deepseek">DeepSeek</option>
+                <option value="gemini">Gemini</option>
+                <option value="anthropic">Anthropic</option>
+              </select>
+            </label>
+            <label>
+              Model (optional)
+              <input id="model-input" type="text" placeholder="openai/gpt-oss-120b" />
+            </label>
+          </div>
 
-        <label for="taskInput">Task / Message</label>
-        <textarea
-          id="taskInput"
-          placeholder="Ask coordinator to discover agents or summarize a task..."
-          data-agent-check="input"
-        ></textarea>
+          <label style="margin-bottom: 12px;">
+            API Key (stored in memory only)
+            <input
+              id="api-key-input"
+              type="password"
+              autocomplete="off"
+              placeholder="otk_... or provider API key"
+              data-agent-check="api-key"
+            />
+          </label>
 
-        <div class="actions">
-          <button id="runTaskBtn" class="primary" type="button" data-agent-check="send">Run Task</button>
-          <button id="copyTraceBtn" type="button">Copy Trace</button>
-          <button id="exportTraceBtn" type="button">Export Trace (JSON)</button>
+          <label>
+            Task / Message
+            <textarea
+              id="task-input"
+              placeholder="Ask coordinator to discover agents or summarize a task..."
+              data-agent-check="input"
+            ></textarea>
+          </label>
+
+          <div class="actions">
+            <button class="primary" id="run-btn" type="button" data-agent-check="send">Run Task</button>
+            <button class="secondary" id="copy-trace-btn" type="button">Copy Trace</button>
+            <button class="secondary" id="export-trace-btn" type="button">Export Trace (JSON)</button>
+          </div>
+
+          <div class="output-box" id="response-box">Ready. No response yet.</div>
         </div>
 
-        <div id="runStatus" class="status">Ready.</div>
-        <div id="chatOutput" class="output" aria-live="polite">No response yet.</div>
+        <div class="tab-pane" id="pane-discover">
+          <div class="fields">
+            <label>
+              External Agent ID
+              <input id="ext-agent-id" type="text" placeholder="peer-auditor" />
+            </label>
+            <label>
+              Role / Capabilities
+              <input id="ext-agent-role" type="text" placeholder="Audits manifests & CORS" />
+            </label>
+          </div>
+          <div class="actions">
+            <button class="primary" id="import-agent-btn" type="button">Import External Agent</button>
+            <button class="secondary" id="reload-manifest-btn" type="button">Reload Manifest</button>
+          </div>
+          <div class="output-box" id="discover-status">Manifest loaded from ./agent-manifest.json</div>
+        </div>
+
+        <div class="tab-pane" id="pane-trace">
+          <pre class="trace" id="trace-view">{}</pre>
+        </div>
       </section>
 
-      <section class="card">
-        <h2>Published Agents</h2>
-        <div id="agentList" class="agent-list">
-          <div class="agent-item">
-            <strong>Loading agents...</strong>
-            <span>Fetching ./agent-manifest.json and ./agent-network.json</span>
-          </div>
-        </div>
-
-        <h2 style="margin-top: 16px;">Latest JSON-RPC 2.0 Trace</h2>
-        <div id="traceOutput" class="output">{}</div>
-      </section>
+      <aside class="panel glass">
+        <h2>
+          <span>Published &amp; Active Agents</span>
+          <span class="badge ok" id="fleet-mode-badge">Local + BYOK</span>
+        </h2>
+        <div class="agent-list" id="agents-list"></div>
+      </aside>
     </div>
   </div>
 
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="./runtime.js"></script>
   <script>
     (function () {
       const rt = window.runtime;
-      const statusBadge = document.getElementById("statusBadge");
-      const providerSelect = document.getElementById("providerSelect");
-      const modelInput = document.getElementById("modelInput");
-      const apiKeyInput = document.getElementById("apiKeyInput");
-      const taskInput = document.getElementById("taskInput");
-      const runTaskBtn = document.getElementById("runTaskBtn");
-      const copyTraceBtn = document.getElementById("copyTraceBtn");
-      const exportTraceBtn = document.getElementById("exportTraceBtn");
-      const runStatus = document.getElementById("runStatus");
-      const chatOutput = document.getElementById("chatOutput");
-      const agentList = document.getElementById("agentList");
-      const traceOutput = document.getElementById("traceOutput");
+      const agentCountBadge = document.getElementById("agent-count-badge");
+      const routerStatusBadge = document.getElementById("router-status-badge");
+      const agentsList = document.getElementById("agents-list");
+      const responseBox = document.getElementById("response-box");
+      const traceView = document.getElementById("trace-view");
+      const providerSelect = document.getElementById("provider-select");
+      const modelInput = document.getElementById("model-input");
+      const apiKeyInput = document.getElementById("api-key-input");
+      const taskInput = document.getElementById("task-input");
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById("pane-" + btn.dataset.tab).classList.add("active");
+        });
+      });
 
       function renderAgents() {
-        if (!rt || typeof rt.getAgents !== "function") return;
         const agents = rt.getAgents();
-        if (!agents.length) {
-          agentList.innerHTML = '<div class="agent-item"><strong>No agents loaded</strong></div>';
-          return;
-        }
-        agentList.innerHTML = agents
-          .map(
-            (a) =>
-              `<div class="agent-item"><strong>${a.name || a.id}</strong><span>${a.role || a.description || ""}</span></div>`
-          )
-          .join("");
+        agentCountBadge.textContent = `${agents.length} Agents Ready`;
+        agentsList.innerHTML = agents.length
+          ? agents.map((a) => `
+              <div class="agent-card">
+                <strong>${a.name || a.id} <code>(${a.id})</code></strong>
+                <span>${a.role || "Published network agent"}</span>
+              </div>
+            `).join("")
+          : `<div class="agent-card"><strong>Coordinator</strong><span>Default front agent</span></div>`;
       }
 
-      async function init() {
-        try {
-          if (rt && typeof rt.loadManifest === "function") {
-            await rt.loadManifest("./agent-manifest.json");
-            const count = rt.getAgents().length;
-            statusBadge.textContent = `${count} Agents Ready`;
-            renderAgents();
-          } else {
-            statusBadge.textContent = "Runtime missing";
-          }
-        } catch (err) {
-          statusBadge.textContent = "Manifest error";
-          runStatus.textContent = `Init error: ${err?.message || err}`;
-          runStatus.className = "status err";
-        }
+      function syncLlmConfig() {
+        const cfg = rt.setLlmConfig({
+          provider: providerSelect.value,
+          model: modelInput.value.trim(),
+          apiKey: apiKeyInput.value.trim()
+        });
+        routerStatusBadge.textContent = cfg.hasApiKey
+          ? `${cfg.provider.toUpperCase()} Key Set`
+          : `${cfg.provider.toUpperCase()} Fallback`;
+        return cfg;
       }
 
-      runTaskBtn.addEventListener("click", async () => {
-        const provider = providerSelect.value;
-        const model = modelInput.value.trim();
-        const apiKey = apiKeyInput.value.trim();
-        const task = taskInput.value.trim() || "This is an automated check of this site. Please use one of your tools to help me.";
+      providerSelect.addEventListener("change", syncLlmConfig);
+      apiKeyInput.addEventListener("input", syncLlmConfig);
+      modelInput.addEventListener("change", syncLlmConfig);
 
-        runTaskBtn.disabled = true;
-        runStatus.textContent = "Running task...";
-        runStatus.className = "status";
-
+      document.getElementById("run-btn").addEventListener("click", async () => {
+        syncLlmConfig();
+        const prompt = taskInput.value.trim() || "Discover agents and summarize capabilities.";
+        responseBox.textContent = "Running agent task...";
         try {
-          if (rt && typeof rt.setLlmConfig === "function") {
-            rt.setLlmConfig({ provider, apiKey, model });
-          }
-
-          const trace = await rt.runTask(task, {
-            llmConfig: { provider, apiKey, model }
-          });
-
-          const replyText = trace?.rpc_response?.result?.response || "Task completed.";
-          chatOutput.textContent = replyText;
-          traceOutput.textContent = JSON.stringify(trace, null, 2);
-
-          const mode = trace?.telemetry?.mode || "local";
-          runStatus.textContent = `Completed (${mode}, ${trace?.telemetry?.latencyMs || 0}ms)`;
-          runStatus.className = "status ok";
+          const trace = await rt.runTask(prompt);
+          const payload = trace?.rpc_response?.result || {};
+          responseBox.textContent =
+            `[${payload.selected_agent || "coordinator"}] ${payload.response || JSON.stringify(payload)}`;
+          traceView.textContent = JSON.stringify(trace, null, 2);
         } catch (err) {
-          runStatus.textContent = `Error: ${err?.message || err}`;
-          runStatus.className = "status err";
-        } finally {
-          runTaskBtn.disabled = false;
+          responseBox.textContent = `Error: ${err.message || err}`;
         }
       });
 
-      copyTraceBtn.addEventListener("click", async () => {
-        const text = traceOutput.textContent || "{}";
+      document.getElementById("copy-trace-btn").addEventListener("click", async () => {
         try {
-          await navigator.clipboard.writeText(text);
-          runStatus.textContent = "Trace copied to clipboard.";
-          runStatus.className = "status ok";
+          await navigator.clipboard.writeText(traceView.textContent);
+          responseBox.textContent = "Trace copied to clipboard.";
         } catch {
-          runStatus.textContent = "Copy failed — select from the trace box manually.";
-          runStatus.className = "status err";
+          responseBox.textContent = "Unable to copy trace automatically.";
         }
       });
 
-      exportTraceBtn.addEventListener("click", () => {
-        const json =
-          rt && typeof rt.exportTracesJson === "function"
-            ? rt.exportTracesJson()
-            : traceOutput.textContent || "{}";
-        const blob = new Blob([json], { type: "application/json" });
+      document.getElementById("export-trace-btn").addEventListener("click", () => {
+        const blob = new Blob([rt.exportTracesJson()], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `openagent-trace-${Date.now()}.json`;
-        document.body.appendChild(a);
+        a.download = "agent-trace.json";
         a.click();
-        a.remove();
         URL.revokeObjectURL(url);
-        runStatus.textContent = "Trace JSON downloaded.";
-        runStatus.className = "status ok";
       });
 
-      init();
+      document.getElementById("import-agent-btn").addEventListener("click", () => {
+        const id = document.getElementById("ext-agent-id").value.trim() || `peer-${Date.now().toString().slice(-4)}`;
+        const role = document.getElementById("ext-agent-role").value.trim() || "Imported external agent";
+        rt.importExternalAgent({ id, name: id, role });
+        renderAgents();
+        document.getElementById("discover-status").textContent = `Imported external agent: ${id}`;
+      });
+
+      document.getElementById("reload-manifest-btn").addEventListener("click", async () => {
+        try {
+          await rt.loadManifest("./agent-manifest.json");
+          renderAgents();
+          document.getElementById("discover-status").textContent = "Reloaded ./agent-manifest.json successfully.";
+        } catch (err) {
+          document.getElementById("discover-status").textContent = `Reload failed: ${err.message}`;
+        }
+      });
+
+      rt.loadManifest("./agent-manifest.json")
+        .catch(() => {})
+        .finally(() => {
+          syncLlmConfig();
+          renderAgents();
+        });
+
+      // 3D Astro Fleet (Three.js)
+      if (window.THREE) {
+        const canvas = document.getElementById("space-canvas");
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 120);
+        camera.position.set(0, 1.4, 11);
+
+        scene.add(new THREE.AmbientLight(0x88b8ff, 1.1));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+        keyLight.position.set(6, 9, 8);
+        scene.add(keyLight);
+
+        // Starfield
+        const starCount = 900;
+        const starPositions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount * 3; i += 3) {
+          starPositions[i] = (Math.random() - 0.5) * 65;
+          starPositions[i + 1] = (Math.random() - 0.5) * 45;
+          starPositions[i + 2] = (Math.random() - 0.5) * 60 - 8;
+        }
+        const starGeo = new THREE.BufferGeometry();
+        starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+        scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xdbeeff, size: 0.14 })));
+
+        // Astro-bots fleet
+        const fleet = [];
+        const suitMat = new THREE.MeshStandardMaterial({ color: 0xf2f6ff, roughness: 0.35, metalness: 0.2 });
+        const visorMat = new THREE.MeshStandardMaterial({ color: 0x56b6ff, roughness: 0.15, metalness: 0.85 });
+        const thrusterMat = new THREE.MeshBasicMaterial({ color: 0x7be0ff });
+
+        function createAstroBot(scale, colorHex) {
+          const group = new THREE.Group();
+          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.65, 8, 12), suitMat);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 16), suitMat);
+          head.position.y = 0.88;
+          const visor = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.28, 0.24), visorMat);
+          visor.position.set(0, 0.9, 0.34);
+          const pack = new THREE.Mesh(
+            new THREE.BoxGeometry(0.56, 0.62, 0.3),
+            new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.4 })
+          );
+          pack.position.set(0, 0.08, -0.42);
+          const flame = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.55, 10), thrusterMat);
+          flame.rotation.x = Math.PI;
+          flame.position.set(0, -0.52, -0.42);
+
+          group.add(body, head, visor, pack, flame);
+          group.scale.setScalar(scale);
+          return group;
+        }
+
+        const specs = [
+          { x: -4.4, y: 1.6, z: -1.5, s: 0.85, c: 0x67b8ff },
+          { x: 4.3, y: -1.1, z: -2.2, s: 0.95, c: 0x9d7bff },
+          { x: 0.2, y: 3.1, z: -5.0, s: 0.72, c: 0x38e29d }
+        ];
+
+        specs.forEach((sp, idx) => {
+          const bot = createAstroBot(sp.s, sp.c);
+          bot.position.set(sp.x, sp.y, sp.z);
+          bot.userData = { baseY: sp.y, phase: idx * 1.7, speed: 0.8 + idx * 0.2 };
+          scene.add(bot);
+          fleet.push(bot);
+        });
+
+        window.addEventListener("resize", () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const clock = new THREE.Clock();
+        (function animate() {
+          requestAnimationFrame(animate);
+          const t = clock.getElapsedTime();
+          fleet.forEach((bot) => {
+            const { baseY, phase, speed } = bot.userData;
+            bot.position.y = baseY + Math.sin(t * speed + phase) * 0.35;
+            bot.rotation.y = Math.sin(t * 0.5 + phase) * 0.45;
+            bot.rotation.z = Math.cos(t * 0.4 + phase) * 0.12;
+          });
+          renderer.render(scene, camera);
+        })();
+      }
     })();
   </script>
 </body>
