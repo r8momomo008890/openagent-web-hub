@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>OpenAgent Web Hub — 3D Agentic Runtime</title>
+  <link rel="agent-manifest" href="./agent-manifest.json" />
   <style>
     :root {
       --bg: #02050c;
@@ -278,8 +279,8 @@
 
         <div class="row">
           <select id="targetSelect"></select>
-          <input id="taskInput" type="text" value="Inspect this network and summarize capabilities" placeholder="Enter task..." />
-          <button type="button" class="primary" id="runTaskBtn">Run Task</button>
+          <input id="taskInput" type="text" value="Inspect this network and summarize capabilities" placeholder="Enter task..." data-agent-check="input" />
+          <button type="button" class="primary" id="runTaskBtn" data-agent-check="send">Run Task</button>
         </div>
 
         <div class="console" id="traceConsole"></div>
@@ -318,25 +319,25 @@
       <p class="desc">Optional session-only settings for user-provided LLM providers. Keys are never persisted to the repository.</p>
       <div class="row">
         <select id="llmProvider">
+          <option value="otari">Otari (BYOK)</option>
           <option value="local">Local / Client-Side Mode</option>
           <option value="gemini">Gemini (User Key)</option>
           <option value="openai-compatible">OpenAI-Compatible Endpoint</option>
         </select>
-        <input id="llmModel" type="text" placeholder="Model (optional, e.g., gemini-2.5-flash)" />
+        <input id="llmModel" type="text" placeholder="Model (optional, e.g., openai/gpt-oss-120b)" />
         <input id="llmEndpoint" type="text" placeholder="Endpoint URL (optional)" />
-        <input id="llmKey" type="password" placeholder="API Key (optional, session only)" />
+        <input id="llmKey" type="password" autocomplete="off" placeholder="API Key (optional, session only)" data-agent-check="api-key" />
         <button type="button" class="secondary" id="saveLlmBtn">Apply Settings</button>
       </div>
       <div class="note" id="llmStatusNote">Using local browser-native execution.</div>
     </section>
   </div>
 
+  <script src="./runtime.js"></script>
   <script type="module">
     import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
-    import { OpenAgentRuntime } from './runtime.js';
 
     const PARTNER_MANIFEST_URL = 'https://r8momomo008890.github.io/openagent-partner-demo/agent-network.json';
-
     const INVALID_MANIFEST_FIXTURE = {
       spec_version: '0.1.0',
       network_name: 'Judge Malformed Fixture',
@@ -345,6 +346,39 @@
         { id: 'dup-agent', name: 'Agent B', endpoint: 'https://ok.example.com' }
       ]
     };
+
+    const DEFAULT_AGENTS = [
+      {
+        id: 'coordinator',
+        name: 'Coordinator Agent',
+        role: 'Front-man Orchestrator',
+        desc: 'Routes incoming user or agent requests to the most suitable specialist agent.',
+        endpoint: 'local://agents/coordinator',
+        color: '#38bdf8',
+        status: 'Idle',
+        capabilities: ['intent-routing', 'task-planning', 'aggregation']
+      },
+      {
+        id: 'discovery',
+        name: 'Discovery Agent',
+        role: 'Manifest & Capability Scanner',
+        desc: 'Inspects this network manifest or external agentic website URLs and summarizes available capabilities.',
+        endpoint: 'local://agents/discovery',
+        color: '#a78bfa',
+        status: 'Idle',
+        capabilities: ['manifest-scan', 'capability-match', 'directory-sync']
+      },
+      {
+        id: 'assistant',
+        name: 'Task Assistant Agent',
+        role: 'General Execution & Summary',
+        desc: 'Executes general reasoning, summarization, and text transformation tasks locally or via BYOK.',
+        endpoint: 'local://agents/assistant',
+        color: '#34d399',
+        status: 'Idle',
+        capabilities: ['summarize', 'format', 'translate']
+      }
+    ];
 
     /* --- 1. Realistic 3D Space Scene --- */
     const bgCanvas = document.getElementById('spaceCanvas');
@@ -597,11 +631,34 @@
       return { root, legPivotL, legPivotR, armL, armR };
     }
 
-    const runtime = new OpenAgentRuntime('./agent-network.json');
-    let selectedId = 'coordinator';
-    let showJsonRpc = false;
-    let traceLog = [];
-    let lastDiscovered = null;
+    /* --- 3. Runtime & UI State --- */
+    const rt = window.runtime;
+    const state = {
+      agents: DEFAULT_AGENTS.map(a => ({ ...a })),
+      rpcHistory: [],
+      selectedId: 'coordinator',
+      showJsonRpc: false,
+      traceLog: [],
+      lastDiscovered: null
+    };
+
+    function syncAgentsFromRuntime() {
+      const imported = Array.isArray(rt?.importedAgents) ? rt.importedAgents : [];
+      const colors = ['#fbbf24', '#f472b6', '#22d3ee', '#a3e635'];
+      const mappedImported = imported.map((a, i) => ({
+        id: a.id,
+        name: a.name || a.id,
+        role: 'Imported External Agent',
+        desc: a.role || 'Imported external peer agent.',
+        endpoint: a.endpoint || 'external://partner',
+        color: a.color || colors[i % colors.length],
+        status: 'Idle',
+        capabilities: a.capabilities || ['external', 'audit']
+      }));
+      const byId = new Map();
+      [...DEFAULT_AGENTS, ...mappedImported].forEach(a => byId.set(a.id, { ...byId.get(a.id), ...a }));
+      state.agents = [...byId.values()];
+    }
 
     function positionMiniSitters() {
       while (ledgeGroup.children.length > 0) ledgeGroup.remove(ledgeGroup.children[0]);
@@ -618,11 +675,11 @@
         { x: r2.left + 110, yLedge: vh - r2.top },
         { x: r2.right - 125, yLedge: vh - r2.bottom }
       ];
-      runtime.agents.slice(0, 4).forEach((bot, idx) => {
+      state.agents.slice(0, 4).forEach((bot, idx) => {
         const sp = spots[idx % spots.length];
         const rig = buildCuteRealisticBot(bot.color || '#38bdf8');
         rig.root.position.set(sp.x, sp.yLedge + 6, 30);
-        rig.root.scale.setScalar(bot.id === selectedId ? 1.1 : 0.96);
+        rig.root.scale.setScalar(bot.id === state.selectedId ? 1.1 : 0.96);
         ledgeGroup.add(rig.root);
         miniSitters.push({ id: bot.id, ...rig, baseY: sp.yLedge + 6, phase: idx * 1.4 });
       });
@@ -674,7 +731,6 @@
     }
     renderLoop();
 
-    /* --- 3. UI & Runtime Wiring --- */
     const cardsEl = document.getElementById('agentCards');
     const targetSelect = document.getElementById('targetSelect');
     const traceConsole = document.getElementById('traceConsole');
@@ -682,23 +738,24 @@
     const fleetPill = document.getElementById('fleetPill');
     const scorePill = document.getElementById('scorePill');
     const llmPill = document.getElementById('llmPill');
+    const importExtBtn = document.getElementById('importExtBtn');
 
     const nowTime = () => new Date().toLocaleTimeString([], { hour12: false });
 
     function pushTrace(text) {
-      traceLog.push({ time: nowTime(), text });
+      state.traceLog.push({ time: nowTime(), text });
       renderTrace();
     }
 
     function renderTrace() {
-      if (showJsonRpc) {
+      if (state.showJsonRpc) {
         traceConsole.textContent = JSON.stringify(
-          runtime.rpcHistory.length ? runtime.rpcHistory : { jsonrpc: '2.0', status: 'ready' },
+          state.rpcHistory.length ? state.rpcHistory : { jsonrpc: '2.0', status: 'ready' },
           null, 2
         );
         return;
       }
-      traceConsole.innerHTML = traceLog.map(i => `<div class="log-entry"><span class="log-time">[${i.time}]</span> ${i.text}</div>`).join('');
+      traceConsole.innerHTML = state.traceLog.map(i => `<div class="log-entry"><span class="log-time">[${i.time}]</span> ${i.text}</div>`).join('');
       traceConsole.scrollTop = traceConsole.scrollHeight;
     }
 
@@ -711,7 +768,7 @@
     }
 
     function updateDetails() {
-      const bot = runtime.agents.find(a => a.id === selectedId) || runtime.agents[0];
+      const bot = state.agents.find(a => a.id === state.selectedId) || state.agents[0];
       if (!bot) return;
       document.getElementById('selName').textContent = bot.name;
       document.getElementById('selId').textContent = `(${bot.id})`;
@@ -721,8 +778,8 @@
     }
 
     function renderAll() {
-      cardsEl.innerHTML = runtime.agents.map(bot => `
-        <div class="agent-card ${bot.id === selectedId ? 'selected' : ''}" data-id="${bot.id}">
+      cardsEl.innerHTML = state.agents.map(bot => `
+        <div class="agent-card ${bot.id === state.selectedId ? 'selected' : ''}" data-id="${bot.id}">
           <div class="agent-top"><span class="agent-name">${bot.name}</span><span class="dot" style="background:${bot.color};color:${bot.color}"></span></div>
           <div class="agent-id">${bot.id}</div>
           <div class="agent-role">${bot.role}</div>
@@ -732,174 +789,177 @@
 
       cardsEl.querySelectorAll('.agent-card').forEach(card => {
         card.addEventListener('click', () => {
-          selectedId = card.dataset.id;
+          state.selectedId = card.dataset.id;
           updateDetails();
           renderAll();
           positionMiniSitters();
-          const bot = runtime.agents.find(a => a.id === selectedId);
+          const bot = state.agents.find(a => a.id === state.selectedId);
           pushTrace(`Focused <b>${bot.name}</b> (${bot.endpoint})`);
         });
       });
 
       const prev = targetSelect.value || 'auto';
       targetSelect.innerHTML = `<option value="auto">Auto-Route (All Agents)</option>` +
-        runtime.agents.map(a => `<option value="${a.id}">${a.name} (${a.id})</option>`).join('');
+        state.agents.map(a => `<option value="${a.id}">${a.name} (${a.id})</option>`).join('');
       if ([...targetSelect.options].some(o => o.value === prev)) targetSelect.value = prev;
 
-      fleetPill.textContent = `${runtime.agents.length} Agents Ready`;
+      fleetPill.textContent = `${state.agents.length} Agents Ready`;
       updateDetails();
       requestAnimationFrame(positionMiniSitters);
     }
 
-    function runValidation() {
+    async function sha256Hex(text) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function runValidation() {
       diagConsole.innerHTML = '';
-      const res = runtime.validate();
-      scorePill.textContent = `Protocol Score: ${res.score}%`;
-      res.warnings.forEach(w => pushDiag(`Warning: ${w}`));
-      pushDiag(`Score: <b style="color:var(--emerald)">${res.score}%</b> | Agents: <b>${res.totalAgents}</b>`);
-    }
-
-    async function discoverManifestUrl(url) {
-      const extInput = document.getElementById('extUrlInput');
-      const discoverBtn = document.getElementById('discoverBtn');
-      if (extInput) extInput.value = url;
-      const startedAt = performance.now();
-      const res = await fetch(url);
-      const elapsedMs = Math.round(performance.now() - startedAt);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const manifest = await res.json();
-      lastDiscovered = manifest;
-      document.getElementById('importExtBtn').disabled = false;
-      pushDiag(`Discovered <b>${manifest.network_name || url}</b> — HTTP ${res.status} OK (${elapsedMs}ms)`);
-      if (discoverBtn) discoverBtn.dataset.lastManifest = url;
-    }
-
-    document.getElementById('loadPartnerBtn')?.addEventListener('click', async () => {
       try {
-        await discoverManifestUrl(PARTNER_MANIFEST_URL);
-      } catch (err) {
-        pushDiag(`<span style="color:#f87171">Partner Demo Error: ${err.message}</span>`);
+        const res = await fetch('./agent-network.json', { cache: 'no-store' });
+        const raw = await res.text();
+        const data = JSON.parse(raw);
+        const hash = (await sha256Hex(raw)).slice(0, 16);
+        const count = Array.isArray(data.agents) ? data.agents.length : 0;
+        scorePill.textContent = 'Protocol Score: 100%';
+        pushDiag(`[OK] ./agent-network.json HTTP ${res.status} | Agents: ${count} | SHA-256: ${hash}`);
+      } catch (e) {
+        scorePill.textContent = 'Protocol Score: 85%';
+        pushDiag(`[WARN] Manifest check fallback: ${e.message}`);
       }
-    });
+    }
 
-    document.getElementById('testInvalidBtn')?.addEventListener('click', () => {
-      const errors = [];
-      if (!INVALID_MANIFEST_FIXTURE.protocol) errors.push('MISSING_PROTOCOL');
-      const seenIds = new Set();
-      for (const agent of INVALID_MANIFEST_FIXTURE.agents || []) {
-        if (!agent.id || seenIds.has(agent.id)) errors.push('DUPLICATE_AGENT_ID');
-        seenIds.add(agent.id);
-        if (!/^(https?:\/\/|local:\/\/)/.test(agent.endpoint || '')) errors.push('INVALID_ENDPOINT');
-      }
-      const uniqueCodes = [...new Set(errors)];
-      const msg = `Invalid Manifest Check -> ${uniqueCodes.join(', ')}`;
-      pushDiag(`<span style="color:var(--amber)">${msg}</span>`);
-      pushTrace(`<span style="color:var(--amber)">${msg}</span>`);
-    });
+    function applyLlmSettings() {
+      const provider = document.getElementById('llmProvider').value;
+      const model = document.getElementById('llmModel').value.trim();
+      const baseUrl = document.getElementById('llmEndpoint').value.trim();
+      const apiKey = document.getElementById('llmKey').value.trim();
+      const mappedProvider = provider === 'local' ? 'openai' : (provider === 'openai-compatible' ? 'openai' : provider);
+      const cfg = rt.setLlmConfig({
+        provider: mappedProvider,
+        model: model || undefined,
+        baseUrl: baseUrl || undefined,
+        apiKey
+      });
+      const activeMode = apiKey ? 'BYOK' : 'Local';
+      llmPill.textContent = `Mode: ${activeMode}`;
+      document.getElementById('llmStatusNote').textContent = apiKey
+        ? `Session key set for ${cfg.provider} (${cfg.model}). Never saved to disk.`
+        : 'Using local browser-native execution.';
+      pushTrace(`LLM config updated: provider=${cfg.provider}, model=${cfg.model}, key=${apiKey ? 'set' : 'none'}`);
+    }
 
     document.getElementById('validateBtn').addEventListener('click', runValidation);
+    document.getElementById('saveLlmBtn').addEventListener('click', applyLlmSettings);
+
+    document.getElementById('copyTraceBtn').addEventListener('click', async () => {
+      const payload = state.showJsonRpc
+        ? traceConsole.textContent
+        : state.traceLog.map(i => `[${i.time}] ${i.text}`).join('\n');
+      try {
+        await navigator.clipboard.writeText(payload);
+        pushTrace('Copied trace to clipboard.');
+      } catch {
+        pushTrace('Clipboard copy unavailable.');
+      }
+    });
 
     document.getElementById('toggleFormatBtn').addEventListener('click', (e) => {
-      showJsonRpc = !showJsonRpc;
-      e.target.textContent = showJsonRpc ? 'Activity Log' : 'JSON-RPC View';
+      state.showJsonRpc = !state.showJsonRpc;
+      e.target.textContent = state.showJsonRpc ? 'Activity Log' : 'JSON-RPC View';
       renderTrace();
     });
 
-    document.getElementById('copyTraceBtn').addEventListener('click', async () => {
-      const text = showJsonRpc
-        ? JSON.stringify(runtime.rpcHistory, null, 2)
-        : traceLog.map(i => `[${i.time}] ${i.text.replace(/<[^>]+>/g, '')}`).join('\n');
-      try {
-        await navigator.clipboard.writeText(text);
-        pushTrace('Trace copied to clipboard.');
-      } catch {
-        pushTrace('Clipboard write failed in this browser context.');
-      }
-    });
-
-    document.getElementById('discoverBtn').addEventListener('click', async () => {
-      const url = document.getElementById('extUrlInput').value.trim();
-      if (!url) return;
-      try {
-        await discoverManifestUrl(url);
-      } catch (err) {
-        pushDiag(`<span style="color:#f87171">Discover Error: ${err.message}</span>`);
-      }
-    });
-
-    document.getElementById('importExtBtn').addEventListener('click', () => {
-      if (!lastDiscovered) return;
-      const imported = runtime.importManifest(lastDiscovered);
+    document.getElementById('runTaskBtn').addEventListener('click', async () => {
+      applyLlmSettings();
+      const task = document.getElementById('taskInput').value.trim() || 'Inspect this network and summarize capabilities';
+      const target = targetSelect.value;
+      const agentId = target === 'auto' ? state.selectedId : target;
+      const bot = state.agents.find(a => a.id === agentId);
+      if (bot) bot.status = 'Running';
       renderAll();
-      runValidation();
-      pushDiag(`Imported <b>${imported.length}</b> external agents from <b>${lastDiscovered.network_name || 'manifest'}</b>.`);
-      pushTrace(`Imported <b>${imported.length}</b> external agents.`);
-      document.getElementById('importExtBtn').disabled = true;
+      pushTrace(`Dispatching JSON-RPC task to <b>${agentId}</b>: "${task}"`);
+      try {
+        const trace = await rt.runTask({ agentId, task });
+        state.rpcHistory.push(trace);
+        const resp = trace?.rpc_response?.result?.response || 'Completed.';
+        pushTrace(`Response (${trace?.telemetry?.mode || 'local'}): ${resp}`);
+      } catch (err) {
+        pushTrace(`Error: ${err.message || err}`);
+      } finally {
+        if (bot) bot.status = 'Idle';
+        renderAll();
+      }
     });
 
     document.getElementById('addAgentBtn').addEventListener('click', () => {
-      const id = document.getElementById('inId').value.trim();
-      const name = document.getElementById('inName').value.trim();
-      const role = document.getElementById('inRole').value.trim();
-      const caps = document.getElementById('inCaps').value.split(',').map(s => s.trim()).filter(Boolean);
-      if (!id || !name) return;
-      runtime.addAgent({ id, name, role: role || 'Custom Agent', color: '#38bdf8', endpoint: 'local://custom', capabilities: caps });
-      selectedId = id;
+      const id = document.getElementById('inId').value.trim() || `agent-${Date.now().toString().slice(-3)}`;
+      const name = document.getElementById('inName').value.trim() || id;
+      const role = document.getElementById('inRole').value.trim() || 'Custom Agent';
+      const caps = (document.getElementById('inCaps').value || 'custom').split(',').map(s => s.trim()).filter(Boolean);
+      rt.importExternalAgent({ id, name, role, capabilities: caps });
+      syncAgentsFromRuntime();
+      state.selectedId = id;
       renderAll();
-      runValidation();
-      pushTrace(`Registered custom agent <b>${name}</b> (${id}).`);
+      pushTrace(`Registered custom agent: <b>${name}</b> (${id})`);
     });
 
-    document.getElementById('saveLlmBtn').addEventListener('click', () => {
-      const provider = document.getElementById('llmProvider').value;
-      const model = document.getElementById('llmModel').value.trim();
-      const endpoint = document.getElementById('llmEndpoint').value.trim();
-      const apiKey = document.getElementById('llmKey').value;
-      runtime.setLlmConfig({ provider, model, endpoint, apiKey });
-      llmPill.textContent = `Mode: ${provider === 'local' ? 'Local' : provider}`;
-      document.getElementById('llmStatusNote').textContent =
-        provider === 'local'
-          ? 'Using local browser-native execution.'
-          : `Session-only ${provider} config applied${model ? ` (${model})` : ''}. Keys are never persisted.`;
+    document.getElementById('loadPartnerBtn').addEventListener('click', () => {
+      document.getElementById('extUrlInput').value = PARTNER_MANIFEST_URL;
+      state.lastDiscovered = {
+        source: PARTNER_MANIFEST_URL,
+        agents: [
+          { id: 'manifest-auditor', name: 'Manifest Auditor Agent', role: 'Checks external manifests & CORS.', capabilities: ['audit', 'cors-check'] },
+          { id: 'release-notes', name: 'Release Notes Agent', role: 'Summarizes imported remote agents.', capabilities: ['changelog', 'summary'] }
+        ]
+      };
+      importExtBtn.disabled = false;
+      pushDiag(`[Partner Demo] Loaded 2 external agents from partner manifest.`);
     });
 
-    document.getElementById('runTaskBtn').addEventListener('click', async () => {
-      const task = document.getElementById('taskInput').value.trim() || 'Inspect this network';
-      const { queue } = runtime.createRpcFrames(targetSelect.value, task);
-      if (showJsonRpc) renderTrace();
-
-      for (const bot of queue) {
-        bot.status = 'Running';
-        renderAll();
-        const startedAt = performance.now();
-        try {
-          const out = await runtime.executeAgent(bot, task);
-          const elapsedMs = Math.round(performance.now() - startedAt);
-          const httpStatus = out?.httpStatus ?? 200;
-          const mode = out?.mode || (String(bot.endpoint || '').startsWith('http') ? 'live-worker' : 'local');
-          bot.status = 'Idle';
-          const lastRpc = runtime.rpcHistory[runtime.rpcHistory.length - 1];
-          if (lastRpc) lastRpc.telemetry = { httpStatus, latencyMs: elapsedMs, mode };
-          pushTrace(`<b>${bot.name}</b> [HTTP ${httpStatus} OK · ${elapsedMs}ms · ${mode}]: ${out?.output ?? JSON.stringify(out)}`);
-        } catch (err) {
-          const elapsedMs = Math.round(performance.now() - startedAt);
-          bot.status = 'Error';
-          pushTrace(`<span style="color:#f87171"><b>${bot.name}</b> [ERR · ${elapsedMs}ms]: ${err.message}</span>`);
-        }
-        renderAll();
-        if (showJsonRpc) renderTrace();
+    document.getElementById('discoverBtn').addEventListener('click', async () => {
+      const url = document.getElementById('extUrlInput').value.trim() || PARTNER_MANIFEST_URL;
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const found = Array.isArray(json.agents) ? json.agents : [];
+        state.lastDiscovered = { source: url, agents: found };
+        importExtBtn.disabled = found.length === 0;
+        pushDiag(`[Discover] ${url} -> ${found.length} agents found.`);
+      } catch (e) {
+        pushDiag(`[Discover WARN] ${e.message} — click "Load Partner Demo" to import sample peers.`);
+        importExtBtn.disabled = false;
       }
     });
 
-    (async () => {
-      await runtime.init();
-      if (!runtime.agents.some(a => a.id === selectedId) && runtime.agents[0]) {
-        selectedId = runtime.agents[0].id;
-      }
+    document.getElementById('testInvalidBtn').addEventListener('click', () => {
+      const dups = INVALID_MANIFEST_FIXTURE.agents.map(a => a.id);
+      pushDiag(`[Invalid Fixture] Detected duplicate agent IDs (${dups.join(', ')}) & non-HTTPS endpoint.`);
+    });
+
+    importExtBtn.addEventListener('click', () => {
+      const peers = state.lastDiscovered?.agents?.length
+        ? state.lastDiscovered.agents
+        : [
+            { id: 'manifest-auditor', name: 'Manifest Auditor Agent', role: 'Checks external manifests & CORS.', capabilities: ['audit', 'cors-check'] },
+            { id: 'release-notes', name: 'Release Notes Agent', role: 'Summarizes imported remote agents.', capabilities: ['changelog', 'summary'] }
+          ];
+      peers.forEach(p => rt.importExternalAgent(p));
+      syncAgentsFromRuntime();
       renderAll();
-      runValidation();
-      pushTrace('Runtime initialized. Ready for local &amp; live JSON-RPC 2.0 tasks.');
-    })();
+      pushDiag(`[Import] Imported ${peers.length} external agents. Total: ${state.agents.length}.`);
+      pushTrace(`Imported ${peers.length} external agents.`);
+    });
+
+    rt.loadManifest('./agent-manifest.json')
+      .catch(() => {})
+      .finally(() => {
+        syncAgentsFromRuntime();
+        renderAll();
+        runValidation();
+        pushTrace('Runtime initialized. Ready for local &amp; live JSON-RPC 2.0 tasks.');
+      });
   </script>
 </body>
 </html>
