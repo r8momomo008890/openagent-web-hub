@@ -1,4 +1,4 @@
-   <!DOCTYPE html>
+  <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -873,51 +873,13 @@
         renderAll();
         const startedAt = performance.now();
         try {
-          let out;
-          let httpStatus = 200;
-          const isRemote = /^https?:\/\//i.test(bot.endpoint || '');
-
-          if (typeof runtime.executeAgent === 'function') {
-            out = await runtime.executeAgent(bot, task);
-            httpStatus = out?.httpStatus ?? 200;
-          } else if (typeof runtime.runAgent === 'function') {
-            out = await runtime.runAgent(bot, task);
-            httpStatus = out?.httpStatus ?? 200;
-          } else if (typeof runtime.execute === 'function') {
-            out = await runtime.execute(bot, task);
-            httpStatus = out?.httpStatus ?? 200;
-          } else if (isRemote) {
-            const rpcPayload = {
-              jsonrpc: '2.0',
-              id: `${bot.id}-${Date.now()}`,
-              method: 'agent.execute',
-              params: { agentId: bot.id, task }
-            };
-            const res = await fetch(bot.endpoint, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(rpcPayload)
-            });
-            httpStatus = res.status;
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(`HTTP ${res.status}: ${JSON.stringify(data)}`);
-            out = data?.result ?? data;
-          } else {
-            out = {
-              ok: true,
-              mode: 'local',
-              output: `Handled locally by ${bot.name} (${bot.id}) for task: "${task}"`
-            };
-          }
-
+          const out = await runtime.executeAgent(bot, task);
           const elapsedMs = Math.round(performance.now() - startedAt);
-          const mode = out?.mode || (isRemote ? 'live-worker' : 'local');
+          const httpStatus = out?.httpStatus ?? 200;
+          const mode = out?.mode || (String(bot.endpoint || '').startsWith('http') ? 'live-worker' : 'local');
           bot.status = 'Idle';
           const lastRpc = runtime.rpcHistory[runtime.rpcHistory.length - 1];
-          if (lastRpc) {
-            lastRpc.result = out;
-            lastRpc.telemetry = { httpStatus, latencyMs: elapsedMs, mode };
-          }
+          if (lastRpc) lastRpc.telemetry = { httpStatus, latencyMs: elapsedMs, mode };
           pushTrace(`<b>${bot.name}</b> [HTTP ${httpStatus} OK · ${elapsedMs}ms · ${mode}]: ${out?.output ?? JSON.stringify(out)}`);
         } catch (err) {
           const elapsedMs = Math.round(performance.now() - startedAt);
@@ -930,29 +892,8 @@
     });
 
     (async () => {
-      if (typeof runtime.init === 'function') {
-        await runtime.init();
-      } else if (typeof runtime.loadManifest === 'function') {
-        await runtime.loadManifest();
-      } else if (typeof runtime.load === 'function') {
-        await runtime.load();
-      } else if (!Array.isArray(runtime.agents) || runtime.agents.length === 0) {
-        try {
-          const res = await fetch('./agent-network.json');
-          if (res.ok) {
-            const manifest = await res.json();
-            if (typeof runtime.importManifest === 'function') {
-              runtime.importManifest(manifest);
-            } else if (Array.isArray(manifest.agents)) {
-              runtime.agents = manifest.agents.map(a => ({ status: 'Idle', color: '#38bdf8', ...a }));
-            }
-          }
-        } catch (err) {
-          pushDiag(`<span style="color:#f87171">Manifest load error: ${err.message}</span>`);
-        }
-      }
-
-      if (!runtime.agents?.some(a => a.id === selectedId) && runtime.agents?.[0]) {
+      await runtime.init();
+      if (!runtime.agents.some(a => a.id === selectedId) && runtime.agents[0]) {
         selectedId = runtime.agents[0].id;
       }
       renderAll();
