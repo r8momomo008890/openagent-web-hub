@@ -20,7 +20,7 @@
     groq: "llama-3.3-70b-versatile",
     deepseek: "deepseek-chat",
     otari: "openai/gpt-oss-120b",
-    gemini: "gemini-2.5-flash",
+    gemini: "gemini-3.5-flash-lite",
     anthropic: "claude-3-5-haiku-latest"
   };
 
