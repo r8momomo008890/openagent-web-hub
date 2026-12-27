@@ -1,4 +1,4 @@
- # OpenAgent Web Hub
+# OpenAgent Web Hub
 
 **3D Space Directory, Manifest Verifier & Live JSON-RPC 2.0 Agent Runtime**
 
@@ -56,7 +56,7 @@ Verify all core criteria in under 60 seconds:
 
 1. **External Discovery & Exact State Match**
    - Open the Live Demo.
-   - In **Manifest Diagnostics & External Discovery**, click **Load Partner Demo** (or paste `https://r8momomo008890.github.io/openagent-partner-demo/agent-network.json` and click **Discover**), then click **Import Agents** once.
+   - In **Manifest Diagnostics & External Discovery**, click **Load Partner Demo** (or paste https://r8momomo008890.github.io/openagent-partner-demo/agent-network.json and click **Discover**), then click **Import Agents** once.
    - **Expected Result:** `5 Agents Ready`, `Protocol Score: 100%`, SHA-256 digest displayed, and `Imported 2 external agents` from Partner Security & Docs Network (`partner-auditor`, `partner-summarizer`).
 2. **Live HTTP/JSON-RPC Execution (Not Mocked)**
    - Keep **Auto-Route (All Agents)** selected and click **Run Task**.
