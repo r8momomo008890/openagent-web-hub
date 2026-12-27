@@ -8,21 +8,23 @@ A zero-key, browser-native runtime for discovering, validating, importing, and e
 - Runtime Engine: runtime.js + manifest-security.js (JSON-RPC 2.0 batch framing, SHA-256 integrity hashing, strict validation & error codes)
 Architecture Overview
 
-    [Primary Manifest] --+
-                         +--> Manifest Verifier (Score: 100% + SHA-256) --> 3D Space Directory & Fleet
-    [Partner Manifest] --+                 |                                        |
-                                           v                                        v
-                            Collision-Safe Import (*-remote)            runtime.js (JSON-RPC 2.0)
-                                                                           |               |
-                                                              local:// ----+               +---- https:// (Live POST)
-                                                                 |                                  |
-                                                                 v                                  v
-                                                      Browser-Native Trace               Cloudflare Worker (live-worker)
-                                                                 |                        • Rate Limit (30 req / 60s)
-                                                                 |                        • Optional Server LLM Proxy
-                                                                 +--------------v-------------------+
-                                                                                v
-                                                                Activity Log / JSON-RPC View / Copy Trace
+    ```text
+[Primary Manifest] --+
+                     +--> Verifier (100% + SHA-256) --> 3D Directory
+[Partner Manifest] --+           |                              |
+                                 v                              v
+                     Import (*-remote)              runtime.js (JSON-RPC 2.0)
+                                                    /                       \
+                                              local://                   https://
+                                                  /                           \
+                                                 v                             v
+                                           Browser Trace              Cloudflare Worker
+                                                 |                     - 30 req/60s limit
+                                                 |                     - Optional Proxy
+                                                 +------------v----------------+
+                                                              v
+                                                    Log / JSON-RPC / Trace
+```
 Key Capabilities
 - Live Remote HTTP/JSON-RPC 2.0 Execution: Remote agents with http:// or https:// endpoints execute real POST JSON-RPC 2.0 requests (agent.execute) and surface explicit HTTP/RPC errors instead of silently falling back to local responses.
 - Manifest Diagnostics & Protocol Score: Validates agent-network.json schemas, required fields, endpoints, and capability declarations with a live readiness score (Protocol Score: 100%).
