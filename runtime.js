@@ -22,16 +22,28 @@ class OpenAgentRuntime {
   }
 
   configureLLM({ apiKey = "", model = "gemini-2.5-flash" } = {}) {
-    this.apiKey = apiKey.trim();
-    this.model = model.trim() || "gemini-2.5-flash";
+    this.apiKey = (apiKey || "").trim();
+    this.model = (model || "").trim() || "gemini-2.5-flash";
   }
 
   routeTask(input) {
-    const text = input.toLowerCase();
-    if (text.startsWith("http://") || text.startsWith("https://") || text.includes("discover") || text.includes("manifest") || text.includes("network")) {
+    const text = (input || "").toLowerCase();
+    if (
+      text.startsWith("http://") ||
+      text.startsWith("https://") ||
+      text.includes("discover") ||
+      text.includes("manifest") ||
+      text.includes("network")
+    ) {
       return "discovery";
     }
-    if (text.includes("summarize") || text.includes("explain") || text.includes("write") || text.includes("help") || text.includes("analyze")) {
+    if (
+      text.includes("summarize") ||
+      text.includes("explain") ||
+      text.includes("write") ||
+      text.includes("help") ||
+      text.includes("analyze")
+    ) {
       return "assistant";
     }
     return "coordinator";
@@ -101,16 +113,91 @@ class OpenAgentRuntime {
     }
 
     const suggested = this.routeTask(cleanInput);
+    const importedAgent = this.importedAgents?.find(a => a.id === targetId);
     const llmCoordinator = this.apiKey
-      ? await this.callOptionalLLM(`You are a Coordinator Agent in OpenAgent Web Hub. Briefly answer or route this user task: ${cleanInput}`)
+      ? await this.callOptionalLLM(
+          `You are ${importedAgent ? `${importedAgent.name} (${importedAgent.role || "Agent"})` : "a Coordinator Agent"} in OpenAgent Web Hub. Briefly answer or route this user task: ${cleanInput}`
+        )
       : null;
 
     return {
-      agent: "coordinator",
+      agent: importedAgent ? importedAgent.id : "coordinator",
       mode: llmCoordinator ? "llm_connected" : "client_side",
-      output: llmCoordinator || `Routed task "${cleanInput}" through OpenAgent Web Hub. Best specialist agent: "${suggested}". Select it directly or paste a manifest URL to inspect an external agentic site.`
+      output:
+        llmCoordinator ||
+        (importedAgent
+          ? `[${importedAgent.name}] Handled "${cleanInput}" (${(importedAgent.capabilities || []).join(", ") || "general"}).`
+          : `Routed task "${cleanInput}" through OpenAgent Web Hub. Best specialist agent: "${suggested}". Select it directly or paste a manifest URL to inspect an external agentic site.`)
     };
   }
 }
 
 window.OpenAgentRuntime = OpenAgentRuntime;
+
+(() => {
+  const instance = new OpenAgentRuntime("./agent-network.json");
+  instance.importedAgents = [];
+
+  window.runtime = {
+    instance,
+    importedAgents: instance.importedAgents,
+
+    async loadManifest(url = "./agent-network.json") {
+      return instance.loadManifest(url);
+    },
+
+    setLlmConfig({ provider = "gemini", model, apiKey = "" } = {}) {
+      const resolvedModel = model || instance.model || "gemini-2.5-flash";
+      instance.configureLLM({ apiKey, model: resolvedModel });
+      return { provider, model: resolvedModel };
+    },
+
+    importExternalAgent(agent) {
+      if (!agent || !agent.id) return;
+      const idx = instance.importedAgents.findIndex(a => a.id === agent.id);
+      const normalized = {
+        id: agent.id,
+        name: agent.name || agent.id,
+        role: agent.role || "Imported External Agent",
+        endpoint: agent.endpoint || "external://partner",
+        capabilities: Array.isArray(agent.capabilities) ? agent.capabilities : ["external"]
+      };
+      if (idx >= 0) {
+        instance.importedAgents[idx] = { ...instance.importedAgents[idx], ...normalized };
+      } else {
+        instance.importedAgents.push(normalized);
+      }
+      window.runtime.importedAgents = instance.importedAgents;
+      return normalized;
+    },
+
+    async runTask({ agentId = "auto", task = "" } = {}) {
+      const rpcId = `rpc-${Date.now()}`;
+      const rpcRequest = {
+        jsonrpc: "2.0",
+        id: rpcId,
+        method: "agent.run",
+        params: { agentId, task }
+      };
+
+      const result = await instance.run(agentId, task);
+      return {
+        jsonrpc: "2.0",
+        id: rpcId,
+        rpc_request: rpcRequest,
+        rpc_response: {
+          jsonrpc: "2.0",
+          id: rpcId,
+          result: {
+            response: result.output,
+            agent: result.agent,
+            raw: result.raw
+          }
+        },
+        telemetry: {
+          mode: result.mode || "client_side"
+        }
+      };
+    }
+  };
+})();
