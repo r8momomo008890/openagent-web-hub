@@ -8,8 +8,7 @@ A zero-key, browser-native runtime for discovering, validating, importing, and e
 - Runtime Engine: runtime.js + manifest-security.js (JSON-RPC 2.0 batch framing, SHA-256 integrity hashing, strict validation & error codes)
 Architecture Overview
 
-
-    ```text
+```text
 [Primary Manifest] --+
                      +--> Verifier (100% + SHA-256) --> 3D Directory
 [Partner Manifest] --+           |                              |
@@ -25,7 +24,8 @@ Architecture Overview
                                                  +------------v----------------+
                                                               v
                                                     Log / JSON-RPC / Trace
-``` 
+```
+    
 
 Key Capabilities
 - Live Remote HTTP/JSON-RPC 2.0 Execution: Remote agents with http:// or https:// endpoints execute real POST JSON-RPC 2.0 requests (agent.execute) and surface explicit HTTP/RPC errors instead of silently falling back to local responses.
