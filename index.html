@@ -19,7 +19,7 @@
       --emerald: #34d399;
       --amber: #fbbf24;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: radial-gradient(circle at 20% 15%, rgba(14, 165, 233, 0.08), transparent 45%),
@@ -646,7 +646,7 @@
     }
 
     /* --- 3. Runtime & UI State --- */
-    const rt = window.runtime;
+    const rt = window.runtime || {};
     const state = {
       agents: DEFAULT_AGENTS.map(a => ({ ...a })),
       rpcHistory: [],
@@ -808,7 +808,7 @@
           renderAll();
           positionMiniSitters();
           const bot = state.agents.find(a => a.id === state.selectedId);
-          pushTrace(`Focused <b>${bot.name}</b> (${bot.endpoint})`);
+          if (bot) pushTrace(`Focused <b>${bot.name}</b> (${bot.endpoint})`);
         });
       });
 
@@ -844,6 +844,7 @@
     }
 
     function applyLlmSettings() {
+      if (typeof rt.setLlmConfig !== 'function') return;
       const provider = document.getElementById('llmProvider').value;
       const model = document.getElementById('llmModel').value.trim();
       const baseUrl = document.getElementById('llmEndpoint').value.trim();
@@ -894,6 +895,7 @@
       renderAll();
       pushTrace(`Dispatching JSON-RPC task to <b>${agentId}</b>: "${task}"`);
       try {
+        if (typeof rt.runTask !== 'function') throw new Error('runtime.runTask is unavailable.');
         const trace = await rt.runTask({ agentId, task });
         state.rpcHistory.push(trace);
         const resp = trace?.rpc_response?.result?.response || 'Completed.';
@@ -911,8 +913,16 @@
       const name = document.getElementById('inName').value.trim() || id;
       const role = document.getElementById('inRole').value.trim() || 'Custom Agent';
       const caps = (document.getElementById('inCaps').value || 'custom').split(',').map(s => s.trim()).filter(Boolean);
-      rt.importExternalAgent({ id, name, role, capabilities: caps });
-      syncAgentsFromRuntime();
+      if (typeof rt.importExternalAgent === 'function') {
+        rt.importExternalAgent({ id, name, role, capabilities: caps });
+        syncAgentsFromRuntime();
+      } else {
+        state.agents.push({
+          id, name, role, desc: role,
+          endpoint: `local://agents/${id}`,
+          color: '#38bdf8', status: 'Idle', capabilities: caps
+        });
+      }
       state.selectedId = id;
       renderAll();
       pushTrace(`Registered custom agent: <b>${name}</b> (${id})`);
@@ -925,7 +935,7 @@
         agents: PARTNER_FALLBACK_AGENTS
       };
       importExtBtn.disabled = false;
-      pushDiag(`[Partner Demo] Loaded 2 external agents from partner manifest.`);
+      pushDiag('[Partner Demo] Loaded 2 external agents from partner manifest.');
     });
 
     document.getElementById('discoverBtn').addEventListener('click', async () => {
@@ -953,21 +963,38 @@
       const peers = state.lastDiscovered?.agents?.length
         ? state.lastDiscovered.agents
         : PARTNER_FALLBACK_AGENTS;
-      peers.forEach(p => rt.importExternalAgent(p));
-      syncAgentsFromRuntime();
+      if (typeof rt.importExternalAgent === 'function') {
+        peers.forEach(p => rt.importExternalAgent(p));
+        syncAgentsFromRuntime();
+      } else {
+        peers.forEach((p, i) => {
+          state.agents.push({
+            id: p.id || `remote-${i}`,
+            name: p.name || p.id,
+            role: p.role || 'Imported Remote Agent',
+            desc: p.role || 'Imported remote agent.',
+            endpoint: p.endpoint || 'external://partner',
+            color: ['#fbbf24', '#f472b6'][i % 2],
+            status: 'Idle',
+            capabilities: p.capabilities || ['remote']
+          });
+        });
+      }
       renderAll();
       pushDiag(`[Import] Imported ${peers.length} external agents. Total: ${state.agents.length}.`);
       pushTrace(`Imported ${peers.length} external agents.`);
     });
 
-    rt.loadManifest('./agent-manifest.json')
-      .catch(() => {})
-      .finally(() => {
-        syncAgentsFromRuntime();
-        renderAll();
-        runValidation();
-        pushTrace('Runtime initialized. Ready for local &amp; live JSON-RPC 2.0 tasks.');
-      });
+    const loadManifestPromise = typeof rt.loadManifest === 'function'
+      ? rt.loadManifest('./agent-manifest.json').catch(() => {})
+      : Promise.resolve();
+
+    loadManifestPromise.finally(() => {
+      syncAgentsFromRuntime();
+      renderAll();
+      runValidation();
+      pushTrace('Runtime initialized. Ready for local & live JSON-RPC 2.0 tasks.');
+    });
   </script>
 </body>
 </html>
