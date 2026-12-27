@@ -1,38 +1,16 @@
- {
+{
   "spec_version": "0.1.0",
   "network_name": "OpenAgent Web Hub",
   "description": "A browser-native open agentic web directory and runtime for discovering, inspecting, and executing lightweight web agents.",
   "author": "Mohamed Mostafa",
   "license": "MIT",
   "runtime": "./runtime.js",
-  "protocol": "jsonrpc-2.0",
   "capabilities": ["discovery", "routing", "task_execution", "external_agent_inspection"],
-  "tools": [
-    {
-      "name": "coordinator",
-      "description": "Routes incoming user or agent requests to the most suitable specialist agent.",
-      "instructions": "You are the Coordinator Agent. Route incoming tasks to discovery or assistant, aggregate responses clearly, and ask for user consent before contacting external peers.",
-      "tools": ["discovery", "assistant"]
-    },
-    {
-      "name": "discovery",
-      "description": "Inspects this network manifest or external agentic website URLs and summarizes available capabilities.",
-      "instructions": "You are the Discovery Agent. Inspect agent-manifest.json and agent-network.json entries and return a concise capability summary."
-    },
-    {
-      "name": "assistant",
-      "description": "Executes general reasoning, summarization, and text transformation tasks locally or via an optional user-provided LLM key.",
-      "instructions": "You are the Task Assistant Agent. Summarize, format, and answer user requests accurately without exposing secrets or API keys."
-    }
-  ],
   "agents": [
     {
       "id": "coordinator",
       "name": "Coordinator Agent",
       "role": "Routes incoming user or agent requests to the most suitable specialist agent.",
-      "color": "#38bdf8",
-      "endpoint": "local://agents/coordinator",
-      "capabilities": ["intent-routing", "task-planning", "aggregation"],
       "input_schema": {
         "type": "object",
         "properties": {
@@ -52,9 +30,6 @@
       "id": "discovery",
       "name": "Discovery Agent",
       "role": "Inspects this network manifest or external agentic website URLs and summarizes available capabilities.",
-      "color": "#a78bfa",
-      "endpoint": "local://agents/discovery",
-      "capabilities": ["manifest-scan", "capability-match", "directory-sync"],
       "input_schema": {
         "type": "object",
         "properties": {
@@ -73,9 +48,6 @@
       "id": "assistant",
       "name": "Task Assistant Agent",
       "role": "Executes general reasoning, summarization, and text transformation tasks locally or via an optional user-provided LLM key.",
-      "color": "#34d399",
-      "endpoint": "local://agents/assistant",
-      "capabilities": ["synthesis", "formatting", "user-summary"],
       "input_schema": {
         "type": "object",
         "properties": {
