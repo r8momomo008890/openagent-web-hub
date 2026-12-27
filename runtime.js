@@ -1,4 +1,4 @@
- /**
+/**
  * OpenAgent Web Hub - Browser-Native Runtime (JSON-RPC 2.0)
  * Supports BYOK LLM routing, grounded tool-calling loops, local agent fallback,
  * trace recording, and manifest loading.
@@ -10,7 +10,7 @@
     groq: "https://api.groq.com/openai/v1/chat/completions",
     deepseek: "https://api.deepseek.com/chat/completions",
     otari: "https://api.otari.ai/api/v1/chat/completions",
-    gemini: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    gemini: "https://generativelanguage.googleapis.com/v1beta/models",
     anthropic: "https://api.anthropic.com/v1/messages"
   };
 
@@ -385,6 +385,86 @@
       );
 
       try {
+        if (provider === "gemini") {
+          const modelName = (this.llmConfig.model || DEFAULT_MODELS.gemini)
+            .replace(/^models\//, "");
+          const normalizedBase = endpoint.replace(/\/+$/, "");
+          const geminiUrl = normalizedBase.includes(":generateContent")
+            ? normalizedBase
+            : normalizedBase.endsWith("/models")
+              ? `${normalizedBase}/${encodeURIComponent(modelName)}:generateContent`
+              : `${normalizedBase}/models/${encodeURIComponent(modelName)}:generateContent`;
+
+          const geminiDeclarations = GROUNDED_OPENAI_TOOLS.map((t) => ({
+            name: t.function.name,
+            description: t.function.description,
+            parameters: t.function.parameters
+          }));
+
+          const contents = [
+            { role: "user", parts: [{ text: task }] }
+          ];
+
+          const maxRounds = 3;
+          for (let round = 0; round < maxRounds; round += 1) {
+            const res = await fetch(geminiUrl, {
+              method: "POST",
+              signal: controller.signal,
+              headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": this.llmConfig.apiKey
+              },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents,
+                tools: [{ functionDeclarations: geminiDeclarations }],
+                generationConfig: { temperature: 0.2 }
+              })
+            });
+
+            if (!res.ok) {
+              throw new Error(`gemini HTTP ${res.status}`);
+            }
+
+            const data = await res.json();
+            const candidate = data?.candidates?.[0];
+            const parts = candidate?.content?.parts || [];
+            const fnCalls = parts.filter((p) => p.functionCall);
+
+            if (fnCalls.length === 0) {
+              return parts
+                .map((p) => p.text || "")
+                .join("")
+                .trim();
+            }
+
+            contents.push({
+              role: "model",
+              parts
+            });
+
+            const responseParts = [];
+            for (const part of fnCalls) {
+              const fnName = part.functionCall.name || "";
+              const fnArgs = part.functionCall.args || {};
+              const toolResult = await this._executeGroundedTool(fnName, fnArgs);
+              responseParts.push({
+                functionResponse: {
+                  name: fnName,
+                  response: { result: toolResult }
+                }
+              });
+            }
+
+            contents.push({
+              role: "user",
+              parts: responseParts
+            });
+          }
+
+          return "Tool calls executed.";
+        }
+
         if (provider === "anthropic") {
           const res = await fetch(endpoint, {
             method: "POST",
