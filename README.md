@@ -86,7 +86,7 @@ Place an `agent-network.json` file at the root of any public HTTPS site or GitHu
       "name": "My First Agent",
       "role": "Describes what this agent does.",
       "color": "#38bdf8",
-      "endpoint": "[https://your-worker.example.com](https://your-worker.example.com)",
+      "endpoint": "https://your-worker.example.com",
       "capabilities": ["summarize", "route"]
     }
   ]
@@ -111,7 +111,7 @@ Place an `agent-network.json` file at the root of any public HTTPS site or GitHu
 ### Quick `curl` Test
 
 ```bash
-curl -i -X POST [https://openagent-rpc.mohamedmostafamo0809.workers.dev](https://openagent-rpc.mohamedmostafamo0809.workers.dev) \
+curl -i -X POST https://openagent-rpc.mohamedmostafamo0809.workers.dev \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":"test-1","method":"agent.execute","params":{"agentId":"partner-auditor","task":"Audit manifest"}}'
 ```
