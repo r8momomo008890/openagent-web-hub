@@ -843,7 +843,7 @@
       }
     }
 
-    function applyLlmSettings() {
+    function applyLlmSettings(silent = false) {
       if (typeof rt.setLlmConfig !== 'function') return;
       const provider = document.getElementById('llmProvider').value;
       const model = document.getElementById('llmModel').value.trim();
@@ -861,11 +861,13 @@
       document.getElementById('llmStatusNote').textContent = apiKey
         ? `Session key set for ${cfg.provider} (${cfg.model}). Never saved to disk.`
         : 'Using local browser-native execution.';
-      pushTrace(`LLM config updated: provider=${cfg.provider}, model=${cfg.model}, key=${apiKey ? 'set' : 'none'}`);
+      if (!silent) {
+        pushTrace(`LLM config updated: provider=${cfg.provider}, model=${cfg.model}, key=${apiKey ? 'set' : 'none'}`);
+      }
     }
 
     document.getElementById('validateBtn').addEventListener('click', runValidation);
-    document.getElementById('saveLlmBtn').addEventListener('click', applyLlmSettings);
+    document.getElementById('saveLlmBtn').addEventListener('click', () => applyLlmSettings(false));
 
     document.getElementById('copyTraceBtn').addEventListener('click', async () => {
       const payload = state.showJsonRpc
@@ -886,7 +888,7 @@
     });
 
     document.getElementById('runTaskBtn').addEventListener('click', async () => {
-      applyLlmSettings();
+      applyLlmSettings(true);
       const task = document.getElementById('taskInput').value.trim() || 'Inspect this network and summarize capabilities';
       const target = targetSelect.value;
       const agentId = target === 'auto' ? state.selectedId : target;
