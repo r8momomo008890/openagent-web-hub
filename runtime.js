@@ -4,6 +4,7 @@ class OpenAgentRuntime {
     this.manifest = null;
     this.apiKey = "";
     this.model = "gemini-2.5-flash";
+    this.importedAgents = [];
   }
 
   async loadManifest(url = this.manifestUrl) {
@@ -88,11 +89,20 @@ class OpenAgentRuntime {
           raw: external
         };
       }
+
+      const imported = Array.isArray(this.importedAgents) ? this.importedAgents : [];
+      const importedText = imported.length
+        ? ` | Imported session agent(s): ${imported.length} (${imported.map(a => `${a.name} (${a.id})`).join(", ")}). Total active: ${this.manifest.agents.length + imported.length}.`
+        : "";
+
       return {
         agent: "discovery",
         mode: "local_manifest",
-        output: `Local Network "${this.manifest.network_name}" (v${this.manifest.spec_version}) exposes ${this.manifest.agents.length} agent(s): ${this.manifest.agents.map(a => `${a.name} (${a.id})`).join(", ")}.`,
-        raw: this.manifest
+        output: `Local Network "${this.manifest.network_name}" (v${this.manifest.spec_version}) exposes ${this.manifest.agents.length} base agent(s): ${this.manifest.agents.map(a => `${a.name} (${a.id})`).join(", ")}.${importedText}`,
+        raw: {
+          ...this.manifest,
+          imported_agents: imported
+        }
       };
     }
 
@@ -136,7 +146,6 @@ window.OpenAgentRuntime = OpenAgentRuntime;
 
 (() => {
   const instance = new OpenAgentRuntime("./agent-network.json");
-  instance.importedAgents = [];
 
   window.runtime = {
     instance,
