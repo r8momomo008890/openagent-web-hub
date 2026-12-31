@@ -130,3 +130,10 @@ curl -i -X POST https://openagent-rpc.mohamedmostafamo0809.workers.dev \
 ## License
 
 Released under the MIT License.
+
+## External Discovery Reference (Agent Atlas)
+- Peer network URL: `https://agent-atlas-phi.vercel.app/agent_atlas`
+- Allowed peer origin: `https://agent-atlas-phi.vercel.app`
+- Note: Advisory inspection of public files only; user consent and visitor BYOK remain required.
+
+![Agent Atlas](https://agent-atlas-phi.vercel.app/api/badge?url=https://r8momomo008890.github.io/openagent-partner-demo/agent-network.json)
