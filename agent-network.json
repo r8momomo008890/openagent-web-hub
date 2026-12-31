@@ -1,4 +1,4 @@
- {
+{
   "spec_version": "0.1.0",
   "network_name": "OpenAgent Web Hub",
   "description": "A browser-native open agentic web directory and runtime for discovering, inspecting, and executing lightweight web agents.",
@@ -6,6 +6,9 @@
   "license": "MIT",
   "runtime": "./runtime.js",
   "protocol": "jsonrpc-2.0",
+  "allowed_peers": [
+    "https://agent-atlas-phi.vercel.app"
+  ],
   "capabilities": ["discovery", "routing", "task_execution", "external_agent_inspection"],
   "tools": [
     {
